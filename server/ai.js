@@ -1,4 +1,4 @@
-// One small client for every OpenAI-compatible server: Huawei Cloud MaaS or a local Ollama.
+// One small client for every OpenAI-compatible server: Huawei Cloud MaaS, another provider or a local Ollama.
 // In "replay" mode, real answers saved earlier are served, and marked as recorded.
 
 import { createHash } from 'node:crypto';
@@ -40,8 +40,9 @@ export async function ask(task, input, { system, user, image, schema, maxTokens 
     messages: [{ role: 'system', content: system }, { role: 'user', content }],
     max_tokens: maxTokens,
     temperature,
-    reasoning_effort: 'none',
   };
+  // Not every other provider knows this word.
+  if (config.ai.mode !== 'api') body.reasoning_effort = 'none';
   // MaaS does not document response_format on this route: the JSON is checked by code in every case.
   if (schema && config.ai.mode === 'ollama') body.response_format = { type: 'json_schema', json_schema: { name: task, schema } };
 

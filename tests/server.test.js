@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
+import { createServer } from 'node:http';
 import { after, before, test } from 'node:test';
 import { promisify } from 'node:util';
 import { parse } from '@cdktf/hcl2json';
@@ -115,4 +116,31 @@ test('the Terraform files can be read, and hold no secret', async () => {
   assert.equal(variable.managed_data[0].default, false);
   const { resource } = await parse('managed-data.tf', readFileSync('infra/managed-data.tf', 'utf8'));
   for (const [type, named] of Object.entries(resource)) for (const [name, [block]] of Object.entries(named)) assert.equal(block.count, '${local.managed}', `${type}.${name}`);
+});
+
+test('another AI provider can replace MaaS, and never receives the key of MaaS', async () => {
+  const heard = [];
+  const provider = createServer((request, response) => {
+    let body = '';
+    request.on('data', (d) => (body += d));
+    request.on('end', () => {
+      heard.push({ url: request.url, key: request.headers.authorization, ...JSON.parse(body) });
+      response.setHeader('content-type', 'application/json');
+      response.end(JSON.stringify({ choices: [{ message: { content: 'A splash can hurt your eyes for life.' } }], usage: { prompt_tokens: 9, completion_tokens: 9 } }));
+    });
+  });
+  await new Promise((ok) => provider.listen(0, '127.0.0.1', ok));
+  const other = await startServer({ AI_MODE: 'api', AI_URL: `http://127.0.0.1:${provider.address().port}/v1`, AI_KEY: 'other-key', AI_MODEL: 'other-model', MAAS_API_KEY: 'maas-key', MAAS_MODEL: 'maas-model' });
+  try {
+    const { room: code, owner } = await (await fetch(`${other.url}/api/rooms`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' })).json();
+    const answer = await (await fetch(`${other.url}/api/explain`, {
+      method: 'POST', headers: { 'content-type': 'application/json', 'x-room': code, 'x-owner': owner },
+      body: JSON.stringify({ mistake: { code: 'NO_GOGGLES' }, lab: { type: 'dilution', product: 'CuSO4', stock_c: 0.5, target_c: 0.1, final_mL: 100 }, lang: 'en' }),
+    })).json();
+    assert.match(JSON.stringify(answer), /splash can hurt/);
+    assert.deepEqual(heard.map((h) => [h.url, h.key, h.model, h.reasoning_effort]), [['/v1/chat/completions', 'Bearer other-key', 'other-model', undefined]]);
+  } finally {
+    other.stop();
+    provider.close();
+  }
 });

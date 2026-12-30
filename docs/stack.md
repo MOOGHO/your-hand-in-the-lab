@@ -12,7 +12,7 @@ On 30 December 2026 the first proposal (`stack-before-reviews.md`) was attacked 
 | When WebRTC cannot | WebSocket through the server, from the first second. The direct path takes over when it has answered, and gives back after 300 ms of silence. | Many school networks block direct traffic between two devices. |
 | Screen | three.js, plain ES modules, no build step. | The jury reads the code that runs. |
 | Chemistry | Our own deterministic engine: volumes, pH by charge balance, extent of reaction, colour of the indicator. Ideal model at 25 °C. | We measured the other idea, the AI as the engine: see below. |
-| AI | One model for reading a sheet, naming a reaction, wording a reason and proposing the next lab: DeepSeek V4.1 Flash on Huawei Cloud MaaS, through its OpenAI-compatible address. | One bill, one failure mode, vision included. |
+| AI | One model for reading a sheet, naming a reaction, wording a reason and proposing the next lab: DeepSeek V4.1 Flash on Huawei Cloud MaaS, through its OpenAI-compatible address. MaaS is [open to enterprise accounts only](https://support.huaweicloud.com/intl/en-us/maas_faq/maas_faq_0014.html), so the same client also accepts another provider (`AI_MODE=api`) or a local model. | One bill, one failure mode, vision included. |
 | Without the AI | Recorded answers, prepared sentences, a generator of labs. | The lab must work when the Internet of the school does not. |
 | Server | Node.js 24, `ws`, SQLite from Node. No framework. | One process holds every room. |
 | Many schools | One setting moves the labs to RDS for MySQL and the open rooms to DCS for Redis. | Automatic backups, and a restart of the server closes no class. One school does not pay for it. |

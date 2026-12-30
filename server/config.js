@@ -16,10 +16,13 @@ const PROVIDERS = {
   maas: { url: 'https://api-ap-southeast-1.modelarts-maas.com/openai/v1', model: 'deepseek-v4.1-flash-1214' },
   // The same code during development, on a local model.
   ollama: { url: 'http://127.0.0.1:11434/v1', model: 'qwen3.5:9b' },
+  // Any other OpenAI-compatible provider, for a team without an enterprise account of Huawei Cloud.
+  api: { url: env.AI_URL, model: env.AI_MODEL, key: env.AI_KEY },
 };
 
 const mode = env.AI_MODE ?? (env.MAAS_API_KEY ? 'maas' : 'replay');
-if (!['maas', 'ollama', 'replay', 'off'].includes(mode)) throw new Error(`AI_MODE "${mode}" is unknown: use maas, ollama, replay or off`);
+if (!['maas', 'api', 'ollama', 'replay', 'off'].includes(mode)) throw new Error(`AI_MODE "${mode}" is unknown: use maas, api, ollama, replay or off`);
+if (mode === 'api' && !(env.AI_URL && env.AI_MODEL)) throw new Error('AI_MODE "api" needs AI_URL and AI_MODEL');
 
 export const config = {
   port: Number(env.PORT ?? 8443),
@@ -36,9 +39,10 @@ export const config = {
   pinIsGenerated: !env.TEACHER_PIN,
   ai: {
     mode,
-    url: env.MAAS_BASE_URL ?? PROVIDERS[mode]?.url,
-    key: env.MAAS_API_KEY ?? '',
-    model: env.MAAS_MODEL ?? PROVIDERS[mode]?.model,
+    // The key of MaaS is never sent to another provider.
+    url: (mode === 'maas' && env.MAAS_BASE_URL) || PROVIDERS[mode]?.url,
+    key: (mode === 'maas' ? env.MAAS_API_KEY : PROVIDERS[mode]?.key) ?? '',
+    model: (mode === 'maas' && env.MAAS_MODEL) || PROVIDERS[mode]?.model,
     timeout: Number(env.AI_TIMEOUT_MS ?? 60000),
     perRoom: Number(env.AI_CALLS_PER_ROOM ?? 60),
     perDay: Number(env.AI_CALLS_PER_DAY ?? 1500),
