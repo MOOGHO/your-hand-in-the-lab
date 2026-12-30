@@ -1,8 +1,11 @@
-import { Bench, assess } from '/shared/bench.js';
+import { Bench } from '/shared/bench.js';
 import { Student } from '/shared/bot.js';
+import { askedOf, pricesOf } from '/shared/class.js';
+import { explanationOf, factOf, isAside, linkName, signed, word } from '/shared/class-words.js';
 import { OneEuro, toBench } from '/shared/gesture.js';
 import { formatNumber, nameOf, stepsOf, titleOf, ui } from '/shared/i18n.js';
 import { checkLab } from '/shared/lab.js';
+import { LABS } from '/shared/labs.js';
 import { LANGUAGES, MISTAKES, REASONS, say } from '/shared/messages.js';
 import { ScreenLine } from '/link.js';
 import { Camera } from './camera.js';
@@ -21,15 +24,17 @@ const t = (key, facts) => ui(key, lang, facts);
 const scene = new Scene($('view'));
 const lens = new Lens($('lens'));
 const sound = new Sound();
-const app = { room: null, line: null, camera: null, labs: [], lab: null, labId: null, bench: null, paused: false, robot: null, link: 0, played: null, next: null, draft: null };
+// The bench of a pupil who plays alone with a camera has no other device.
+const ALONE = { hands: new Map(), tell() {}, acknowledge() {} };
+const app = { room: null, line: ALONE, camera: null, lab: null, labId: null, bench: null, paused: false, robot: null, link: 0, played: null };
 window.labScreen = Object.assign(app, { scene });
 
 const element = (tag, text, extra = {}) => Object.assign(document.createElement(tag), { textContent: text, ...extra });
 
-async function api(path, body, headers = {}) {
+async function api(path, body) {
   const response = await fetch(`/api/${path}`, body && {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-room': app.room?.room ?? '', 'x-owner': app.room?.owner ?? '', ...headers },
+    headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
   });
   const data = await response.json();
@@ -45,6 +50,8 @@ function words() {
   document.title = t('title');
   document.querySelector('#lobby h1').textContent = t('title');
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  for (const e of document.querySelectorAll('[data-w]')) e.textContent = word(e.dataset.w, lang);
+  if (app.class) $('class-title').textContent = titleOf(app.class.lab, lang);
   $('languages').replaceChildren(...Object.entries(LANGUAGES).map(([code, name]) => {
     const b = element('button', name, { onclick: () => {
       lang = localStorage.lang = code;
@@ -53,11 +60,14 @@ function words() {
     b.setAttribute('aria-pressed', code === lang);
     return b;
   }));
-  $('labs').replaceChildren(...app.labs.map(({ id, lab }) => {
+  $('labs').replaceChildren(...LABS.map(({ id, lab }) => {
     const li = element('li', '');
     li.append(element('button', titleOf(lab, lang), { onclick: () => play(lab, id) }));
     return li;
   }));
+  const side = $('side').value;
+  $('side').replaceChildren(element('option', '', { value: '' }), ...['high', 'low', 'same'].map((k) => element('option', word(k, lang), { value: k })));
+  $('side').value = side;
   if (app.lab) worksheet();
   guide();
 }
@@ -72,15 +82,15 @@ document.addEventListener('visibilitychange', () => {
 // --- Lobby --------------------------------------------------------------------------
 
 function section(id) {
-  for (const s of ['lobby', 'draft', 'sheet']) $(s).hidden = s !== id;
-  document.body.classList.toggle('report', id === 'draft');
+  for (const s of ['lobby', 'number', 'sheet']) $(s).hidden = s !== id;
+  document.body.classList.remove('report');
   document.body.classList.toggle('lobby', id === 'lobby');
   resize();
-  tellAll({ lobby: id !== 'sheet', reads: app.lab?.type === 'titration' });
+  tellAll({ lobby: id !== 'sheet' });
 }
 
 function lobby() {
-  app.bench = new Bench(app.labs[0].lab);
+  app.bench = new Bench(LABS[0].lab);
   app.lab = null;
   app.robot = null;
   show(app.bench);
@@ -93,38 +103,26 @@ function note(text) {
   $('note').textContent = text ?? '';
 }
 
-for (const name of ['titration-fr', 'dilution-en', 'titration-ar']) {
-  const b = element('button', '', { onclick: () => scan({ sample: name }) });
-  b.append(Object.assign(new Image(), { src: `/samples/${name}.jpg`, alt: name }));
-  $('samples').append(b);
-}
-
-async function scan(what) {
-  note(t('reading'));
-  try {
-    showDraft(await api('scan', what));
-  } catch (error) {
-    showDraft({ error: error.message });
-  }
-}
-
 async function open() {
-  app.labs = (await api('labs')).labs;
-  app.room = await api('rooms', {});
-  showLink();
-  app.line = new ScreenLine(app.room.room, app.room.owner);
-  app.line.addEventListener('joined', ({ detail }) => {
-    app.line.tell(detail.seat, { lobby: !app.lab, reads: app.lab?.type === 'titration', holds: null });
-  });
-  app.line.addEventListener('act', ({ detail: { seat, data } }) => act(seat, data ?? {}));
-  app.line.addEventListener('draft', ({ detail }) => app.lab || showDraft(detail));
   words();
   lobby();
   resize();
   requestAnimationFrame(frame);
   stayAwake();
-  if (query.has('lab')) play(app.labs.find((l) => l.id === query.get('lab'))?.lab ?? app.labs[0].lab, query.get('lab'));
+  // A small screen is itself a phone: it has no use for a phone as a hand.
+  if (matchMedia('(min-width: 951px)').matches) await link();
+  if (query.has('class')) return enter(query.get('class').toUpperCase()).catch(() => note(t('unknownClass')));
+  if (query.has('lab')) play((LABS.find((l) => l.id === query.get('lab')) ?? LABS[0]).lab, query.get('lab'));
   if (query.has('robot')) robot(query.has('mistake'));
+}
+
+// The other way to play, on a computer without a camera: a phone, or the mouse, becomes the hand.
+async function link() {
+  app.room = await api('rooms', {});
+  showLink();
+  app.line = new ScreenLine(app.room.room, app.room.owner);
+  app.line.addEventListener('joined', ({ detail }) => app.line.tell(detail.seat, { lobby: !app.lab, holds: null }));
+  app.line.addEventListener('act', ({ detail: { data } }) => data?.kind === 'finish' && app.lab && finish());
 }
 
 function showLink() {
@@ -140,92 +138,52 @@ $('other').onclick = () => {
   showLink();
 };
 
-$('file').querySelector('input').addEventListener('change', async (e) => {
-  const [file] = e.target.files;
-  e.target.value = '';
-  if (!file) return;
+const formula = (f) => f.replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
+
+// --- Class --------------------------------------------------------------------------
+
+$('enter').onsubmit = (e) => {
+  e.preventDefault();
+  location.search = `?class=${e.target.code.value.toUpperCase()}`;
+};
+
+// A shared computer comes back here for the next student.
+async function enter(code) {
+  app.class = { code, pupil: null, ...(await api('class', { code })) };
+  document.body.classList.add('class');
+  words();
+  number();
+}
+
+function number() {
+  app.bench = new Bench(app.class.lab);
+  app.lab = null;
+  show(app.bench);
+  $('pupil').reset();
+  section('number');
+  $('join').hidden = true;
+  film();
+}
+$('next-student').onclick = number;
+
+$('pupil').onsubmit = (e) => {
+  e.preventDefault();
+  app.class.pupil = Number(e.target.pupil.value);
+  nextFlask();
+};
+
+// The server knows how many titrations this student has done.
+async function nextFlask() {
+  const { code, pupil } = app.class;
   try {
-    const picture = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
-    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(picture.width * scale), height: Math.round(picture.height * scale) });
-    canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
-    await scan({ image: canvas.toDataURL('image/jpeg', 0.86).split(',')[1] });
+    const { lab, turn } = await api('class', { code, pupil });
+    app.class.turn = turn;
+    play(lab, 'class');
   } catch (error) {
     note(error.message);
   }
-});
-
-const FIELDS = {
-  titration: [['analyte.product', 'analyte_name'], ['analyte.c', 'analyte_concentration', 'mol/L'], ['analyte.mL', 'analyte_volume', 'mL'], ['titrant.product', 'titrant_name'], ['titrant.c', 'titrant_concentration', 'mol/L']],
-  dilution: [['product', 'solution_name'], ['stock_c', 'stock_concentration', 'mol/L'], ['target_c', 'target_concentration', 'mol/L'], ['final_mL', 'final_volume', 'mL']],
-  mix: [['a.formula', 'a_name'], ['a.c', 'a_concentration', 'mol/L'], ['a.mL', 'a_volume', 'mL'], ['b.formula', 'b_name'], ['b.c', 'b_concentration', 'mol/L'], ['b.mL', 'b_volume', 'mL']],
-};
-const read = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
-
-function showDraft(draft) {
-  note('');
-  if (!draft.lab) {
-    note(draft.error ? (draft.error.startsWith('AI') ? t('noAi') : draft.error) : `${t('refused')}: ${draft.problems.join('; ')}`);
-    return;
-  }
-  app.draft = draft;
-  const { lab, printed, problems } = draft;
-  $('draft').querySelector('tbody').replaceChildren(...FIELDS[lab.type].map(([path, field, unit]) => {
-    const tr = element('tr', '');
-    const input = element('input', '');
-    const value = read(lab, path);
-    input.value = value ?? '';
-    input.dataset.path = path;
-    input.readOnly = !unit;
-    const cell = element('td', '');
-    cell.classList.toggle('empty', value === null || value === undefined);
-    cell.append(input);
-    tr.append(element('th', unit ?? ''), element('td', printed?.[field] ?? '?', { dir: 'auto' }), cell);
-    return tr;
-  }));
-  $('draft-note').textContent = [draft.note, problems.length ? `${t('refused')}: ${problems.join('; ')}` : '', draft.recorded ? t('recorded') : ''].filter(Boolean).join(' ');
-  section('draft');
 }
-
-$('approve').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const lab = structuredClone(app.draft.lab);
-  for (const input of $('draft').querySelectorAll('tbody input')) {
-    if (input.readOnly) continue;
-    const keys = input.dataset.path.split('.');
-    const last = keys.pop();
-    read({ lab }, ['lab', ...keys].join('.'))[last] = Number.parseFloat(input.value.replace(',', '.'));
-  }
-  try {
-    const { id } = await api('labs', { lab }, { 'x-teacher-pin': e.target.pin.value });
-    e.target.reset();
-    delete lab.scanned;
-    app.labs.push({ id, lab, source: 'sheet' });
-    play(lab, id);
-    words();
-  } catch (error) {
-    $('draft-note').textContent = `${t('refused')}: ${error.message}`;
-  }
-});
-
-$('mix').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  note('...');
-  try {
-    const answer = await api('reaction', { a: e.target.a.value, b: e.target.b.value });
-    if (!answer.lab) return note(`${t('refused')}: ${answer.problems.join('; ')}`);
-    if (answer.known) return play(answer.lab, 'mix-ai');
-    showDraft({ ...answer, printed: { a_name: e.target.a.value, b_name: e.target.b.value }, missing: [], note: `${t('mixUnknown')} ${equation(answer.lab)}` });
-  } catch (error) {
-    note(error.message.startsWith('AI') ? t('noAi') : error.message);
-  }
-});
-
-const pretty = (f) => f.replace(/\^(\d*)([+-])/, (_, n, s) => n.replace(/\d/g, (d) => '⁰¹²³⁴⁵⁶⁷⁸⁹'[d]) + (s === '+' ? '⁺' : '⁻')).replace(/\d/g, (d) => '₀₁₂₃₄₅₆₇₈₉'[d]);
-function equation({ reaction }) {
-  const side = (s) => s.map(({ formula, coef }) => `${coef > 1 ? `${coef} ` : ''}${pretty(formula)}`).join(' + ');
-  return `${side(reaction.reactants)} = ${side(reaction.products)}`;
-}
+$('again').onclick = nextFlask;
 
 // --- Camera -----------------------------------------------------------------------------
 
@@ -256,7 +214,7 @@ async function openCamera() {
   }
 }
 $('use-camera').onclick = openCamera;
-$('again').onclick = () => app.camera.setAgain();
+$('set-again').onclick = () => app.camera.setAgain();
 
 // It films only during a lab, on a visible page.
 function film() {
@@ -277,15 +235,15 @@ function show(bench) {
 function play(lab, id) {
   if (checkLab(lab).length) return note(checkLab(lab).join('; '));
   sound.start();
-  Object.assign(app, { lab, labId: id, bench: new Bench(lab), paused: false, robot: null, played: null, next: null });
+  Object.assign(app, { lab, labId: id, bench: new Bench(lab), paused: false, robot: null, played: null });
   show(app.bench);
   $('join').classList.add('small');
   $('report').hidden = true;
-  $('next').hidden = true;
   $('steps').hidden = false;
   $('finish').hidden = false;
   $('pause').hidden = false;
-  live.code = null;
+  for (const id of ['why', 'again', 'next-student']) $(id).hidden = true;
+  $('restart').hidden = Boolean(app.class);
   $('join').hidden = Boolean(app.camera);
   $('ask').hidden = true;
   document.body.classList.remove('asking');
@@ -300,16 +258,16 @@ function worksheet() {
   const n = (x) => formatNumber(x, lang);
   $('lab-title').textContent = titleOf(lab, lang);
   const rows = {
-    titration: () => [[lab.analyte.product, `${app.played ? n(lab.analyte.c) : '?'} mol/L, ${n(lab.analyte.mL)} mL`], [lab.titrant.product, `${n(lab.titrant.c)} mol/L`]],
+    titration: () => [[lab.analyte.product, `${app.played?.done ? n(lab.analyte.c) : '?'} mol/L, ${n(lab.analyte.mL)} mL`], [lab.titrant.product, `${n(lab.titrant.c)} mol/L`]],
     dilution: () => [[lab.product, `${n(lab.stock_c)} mol/L`], [nameOf('volumetric', lang), `${n(lab.final_mL)} mL`]],
-    mix: () => [[lab.a.formula, `${n(lab.a.c)} mol/L, ${n(lab.a.mL)} mL`], [lab.b.formula, `${n(lab.b.c)} mol/L, ${n(lab.b.mL)} mL`]],
   }[lab.type]();
-  $('data').replaceChildren(...rows.flatMap(([a, b]) => [element('dt', pretty(a)), element('dd', b, { dir: 'ltr' })]));
+  $('data').replaceChildren(...rows.flatMap(([a, b]) => [element('dt', formula(a)), element('dd', b, { dir: 'ltr' })]));
   app.steps = stepsOf(lab, lang);
   $('steps').replaceChildren(...app.steps.map(({ text }) => element('li', text)));
   $('pause').textContent = t(app.paused ? 'resume' : 'pause');
   labels();
-  if (app.played) report();
+  if (app.played?.done) report();
+  else if (app.played) askWhy();
 }
 
 function followSteps() {
@@ -323,100 +281,122 @@ function followSteps() {
   });
 }
 
-// Advice given while the student works, not only at the end.
-const LIVE = ['NO_GOGGLES', 'PIPETTE_IN_BOTTLE', 'SPILL', 'FAST_NEAR_END', 'OVERSHOOT'];
-const live = { code: null, until: 0, seen: 0 };
+// Under this number of images per second, a careful student is sometimes accused.
+const SLOW = 10;
 
 function advise(now) {
-  const { bench } = app;
-  while (live.seen < bench.events.length) {
-    const { code } = bench.events[live.seen++];
-    if (LIVE.includes(code)) Object.assign(live, { code, until: now + 6000 });
-  }
-  if (live.seen > bench.events.length) live.seen = 0;
   const lost = [...app.line.hands.values()].some((h) => h.pose && now - h.at > 1200);
   const unseen = app.camera?.hand.pose && now - app.camera.hand.at > 900;
+  const slow = app.camera?.rate && app.camera.rate < SLOW && !app.bench?.finished;
+  if (app.camera && app.bench) app.bench.late = app.camera.late;
   let text = null;
-  if (!bench.finished && live.code && now < live.until) {
-    const mistake = assess(bench).mistakes.find((m) => m.code === live.code) ?? { code: live.code };
-    text = say(MISTAKES, live.code, lang, mistake);
-  } else if (lost || unseen) text = t(lost ? 'lost' : 'noHand');
-  else if (app.lab && app.line.hands.size === 0 && !app.camera && !app.robot && !bench.finished) text = t('waiting');
+  if (lost || unseen) text = t(lost ? 'lost' : 'noHand');
+  else if (app.lab && app.room && app.line.hands.size === 0 && !app.camera && !app.robot && !$('finish').hidden) text = t('waiting');
+  else if (slow) text = t('slowCamera');
   $('message').hidden = !text;
   if (text) $('message').textContent = text;
 }
 
-function act(seat, data) {
-  if (data.kind === 'finish' && app.lab) finish(seat, data.reading, data.found);
-  if (data.kind === 'scanning' && !app.lab) note(t('reading'));
-  if (data.kind === 'unread' && !app.lab) note(t('noAi'));
+function finish() {
+  const { bench, lab } = app;
+  if (!lab || bench.finished) return;
+  if (lab.type !== 'titration') return end();
+  $('finish').hidden = true;
+  $('ask').reset();
+  $('ask').hidden = false;
+  document.body.classList.add('asking');
+  $('said').focus();
+}
+$('finish').onclick = finish;
+
+const typed = (id) => Number.parseFloat($(id).value.replace(',', '.'));
+$('ask').onsubmit = (e) => {
+  e.preventDefault();
+  end({ said: typed('said'), reading: typed('reading'), found: typed('found') });
+};
+
+// The fact is told first. What it does to the result, the student says before seeing it.
+function end(answers) {
+  const { lab, bench } = app;
+  const { mistakes, result, seconds } = bench.finish(answers);
+  const written = { ...answers, taken: result.taken_mL, added: result.added_mL, turn: result.turn_mL, late: result.late_mL, seconds };
+  const prices = lab.type === 'titration' ? pricesOf(lab, written) : null;
+  app.played = { mistakes, written, prices, asked: askedOf(prices), done: !prices };
+  $('ask').hidden = true;
+  $('why').reset();
+  film();
+  worksheet();
+  if (prices) $('side').focus();
+  else deliver();
 }
 
-async function finish(seat = [...app.line.hands.keys()][0], reading, found) {
-  const { bench, lab } = app;
-  if (!bench || !lab || bench.finished) return;
-  const result = bench.finish({ reading, found });
-  app.played = { ...result, seat, reasons: {} };
+function askWhy() {
+  $('steps').hidden = true;
+  $('finish').hidden = true;
+  $('pause').hidden = true;
+  $('why').hidden = false;
+  document.body.classList.add('asking');
+  const { asked, prices, written } = app.played;
+  $('fact').textContent = factOf(asked.link, prices, written, lang);
+}
+
+$('why').onsubmit = (e) => {
+  e.preventDefault();
+  const { played } = app;
+  if (played.done) return;
+  Object.assign(played, { done: true, side: $('side').value });
   worksheet();
-  film();
-  const mine = app.played;
-  sound.end(result.mistakes.length === 0);
-  const work = result.mistakes.map(async (mistake) => {
-    try {
-      mine.reasons[mistake.code] = await api('explain', { mistake, lab, lang });
-    } catch {
-      mine.reasons[mistake.code] = { text: say(REASONS, mistake.code, lang), source: 'prepared' };
-    }
-    if (app.played === mine) report();
-  });
-  if (seat && !app.robot) await api('attempts', { seat, lab: app.labId, mistakes: result.mistakes, seconds: result.seconds }).catch(() => {});
-  api('next', { seat: app.robot ? undefined : seat, previous: lab, mistakes: result.mistakes }).then((next) => {
-    if (app.played !== mine) return;
-    app.next = next;
-    report();
-  }).catch(() => {});
-  await Promise.all(work);
+  deliver();
+};
+
+async function deliver() {
+  const { played } = app;
+  sound.end(!(played.prices ? played.prices.wrong : played.mistakes).length);
+  if (!app.class) return;
+  const { code, pupil } = app.class;
+  played.sent = await api('results', { code, pupil, ...played.written, side: played.side, why: $('reason').value, lang, mistakes: played.mistakes.map((m) => m.code) }).then(() => true, () => false);
+  if (app.played === played) report();
 }
 
 function report() {
-  const { mistakes, reasons } = app.played;
+  const { mistakes, prices, asked, side, written, sent } = app.played;
   document.body.classList.add('report');
-  $('steps').hidden = true;
-  $('finish').hidden = true;
-  $('ask').hidden = true;
   document.body.classList.remove('asking');
+  for (const id of ['steps', 'finish', 'why', 'pause']) $(id).hidden = true;
   $('report').hidden = false;
-  $('pause').hidden = true;
-  $('verdict').textContent = t(mistakes.length ? 'mistakes' : 'perfect');
-  $('verdict').classList.toggle('perfect', !mistakes.length);
-  $('mistakes').replaceChildren(...mistakes.map((m) => {
+  const good = prices ? !prices.wrong.length && !prices.unsure : !mistakes.length;
+  $('verdict').textContent = !prices ? t(good ? 'perfect' : 'mistakes') : prices.hidden ? word('hides', lang) : word('yours', lang, { gap: signed(prices.total, lang) });
+  $('verdict').classList.toggle('perfect', good);
+  const answer = side ? `${word(side === asked.side ? 'goodAnswer' : 'badAnswer', lang, { side: word(asked.side, lang) })} ${explanationOf(asked, lang)}` : '';
+  $('answer').textContent = asked.link === 'other' && answer ? `${word('extra', lang)} ${answer}` : '';
+  $('prices').replaceChildren(...(prices?.wrong ?? []).map((link) => {
+    const tr = element('tr', '');
+    tr.append(element('th', linkName(link, lang)), element('td', signed(prices.share[link], lang)), element('td', factOf(link, prices, written, lang)));
+    if (link === asked.link && answer) tr.lastChild.append(element('p', answer));
+    return tr;
+  }));
+  // With a price, the message would say the same thing twice.
+  const aside = mistakes.filter((m) => !prices || (isAside(m.code) && !(m.code.endsWith('_INDICATOR') && m.code !== 'TOO_MUCH_INDICATOR' && prices.wrong.includes('indicator'))));
+  $('mistakes').replaceChildren(...aside.map((m) => {
     const li = element('li', say(MISTAKES, m.code, lang, m));
-    const reason = reasons[m.code];
-    li.append(element('span', reason?.text ?? say(REASONS, m.code, lang)));
-    if (reason && reason.source !== 'prepared') li.append(element('small', t('fromAi') + (reason.source === 'recorded' ? ` (${t('recorded')})` : '')));
+    li.append(element('span', say(REASONS, m.code, lang)));
     return li;
   }));
-  $('next').hidden = !app.next;
-  if (app.next) {
-    $('next-title').textContent = titleOf(app.next.lab, lang);
-    $('next-source').textContent = app.next.source === 'generator' ? t('nextOwn') : t('nextAi') + (app.next.source === 'recorded' ? ` (${t('recorded')})` : '');
-  }
+  if (prices?.unsure) $('mistakes').prepend(element('li', word('unsure', lang)));
+  $('sent').textContent = sent === undefined ? '' : word(sent ? 'sent' : 'notSent', lang);
+  $('again').hidden = $('next-student').hidden = !app.class || sent === undefined;
 }
 
-$('finish').onclick = () => {
-  if (app.lab.type !== 'titration' || app.robot) return finish();
-  $('finish').hidden = true;
-  $('ask').hidden = false;
-  document.body.classList.add('asking');
-  $('ask').reset();
-  $('reading').focus();
-};
-$('ask').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const [reading, found] = ['reading', 'found'].map((id) => Number.parseFloat($(id).value.replace(',', '.')));
-  finish(undefined, reading, found);
-});
-$('next-start').onclick = () => play(app.next.lab, 'next');
+// What a careful student writes.
+function robotAnswers() {
+  const { bench } = app;
+  if (bench.lab.type !== 'titration') return end();
+  const { analyte, titrant } = bench.lab;
+  const reading = Math.round(bench.added() * 20) / 20;
+  end({ said: analyte.mL, reading, found: Number(((titrant.c * reading) / analyte.mL).toPrecision(3)) });
+  $('side').value = app.played.asked.side;
+  $('why').requestSubmit();
+}
 $('restart').onclick = () => (app.robot ? robot(app.robot.mistake) : play(app.lab, app.labId));
 $('pause').onclick = () => {
   app.paused = !app.paused;
@@ -424,15 +404,14 @@ $('pause').onclick = () => {
 };
 for (const b of document.querySelectorAll('[data-back]')) b.onclick = lobby;
 
-// The robot student plays with the same rules as a phone. Useful for a jury without a phone.
+// The robot student plays by the same rules: /screen/?robot shows a lab without any hand.
 function robot(mistake = true) {
-  const lab = app.lab ?? app.labs[0].lab;
-  const bench = play(lab, app.labId ?? app.labs[0].id);
-  const plan = !mistake ? {} : { titration: { extra_mL: 1.2 }, dilution: { extra_mL: 3 }, mix: { spill_mL: 3 } }[lab.type];
+  const lab = app.lab ?? LABS[0].lab;
+  const bench = play(lab, app.labId ?? LABS[0].id);
+  const plan = !mistake ? {} : { titration: { extra_mL: 1.2 }, dilution: { extra_mL: 3 } }[lab.type];
   app.robot = { student: new Student(bench, { seed: 7, tremor: 0.4, plan }), mistake };
   $('join').hidden = true;
 }
-$('robot').onclick = () => robot();
 
 // --- Labels -----------------------------------------------------------------------------
 
@@ -442,8 +421,7 @@ function labels() {
   const shown = [...bench.items.values()].filter((i) => !['burette', 'tap'].includes(i.kind));
   $('labels').replaceChildren(...shown.map((item) => {
     const name = item.indicator ?? item.product ?? { water: 'water' }[item.id] ?? item.id;
-    const side = { bottleA: bench.lab.a, bottleB: bench.lab.b }[item.id];
-    const span = element('span', side ? side.name?.[lang] ?? side.formula : nameOf(name, lang));
+    const span = element('span', nameOf(name, lang));
     span.dataset.item = item.id;
     return span;
   }));
@@ -490,14 +468,14 @@ function inputs(now, dt) {
       tilt: f.tilt.next(hand.pose.tilt, dt),
       grab: hand.pose.grab,
       grabCount: hand.pose.grabCount,
-      stale: now - hand.at > STALE_MS,
+      stale: now - hand.at > (hand === app.camera?.hand ? 1000 * app.camera.late : STALE_MS),
     });
   }
   return list;
 }
 
 function tellAll(data) {
-  for (const seat of app.line?.hands.keys() ?? []) app.line.tell(seat, data);
+  for (const seat of app.line.hands.keys()) app.line.tell(seat, data);
 }
 
 function feedback(now) {
@@ -548,7 +526,7 @@ function frame(now) {
         bench.step(1 / 60, [app.robot.input]);
         if (student.done) break;
       }
-      if (student.done) finish(undefined, bench.lab.type === 'titration' ? Math.round(bench.added() * 20) / 20 : undefined);
+      if (student.done) robotAnswers();
     }
     hands = app.robot.input ? [app.robot.input] : [];
   } else if (!app.paused && !bench.finished) bench.step(dt, hands);

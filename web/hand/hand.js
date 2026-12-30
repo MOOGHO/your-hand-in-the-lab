@@ -18,7 +18,6 @@ let line = null;
 let tapToHold = false;
 let holding = null;
 let lost = false;
-let reads = false;
 // The first press says where the middle of the screen is. Asked again after "Centre" and after a lock of the phone.
 let aimed = false;
 const tracker = new HandTracker();
@@ -33,11 +32,6 @@ function words() {
   $('centre').textContent = t('center');
   $('mode').textContent = t('tapHold');
   $('finish').textContent = t('finish');
-  $('ask-text').textContent = t('readBurette');
-  $('ask-c').textContent = t('foundC');
-  $('ask-yes').textContent = t('send');
-  $('ask-no').textContent = t('cancel');
-  $('photo').firstElementChild.textContent = t('photo');
   $('tip').textContent = t(mode === 'touch' ? 'touch' : mode === 'gravity' ? 'thumb' : 'point');
   $('languages').replaceChildren(...Object.entries(LANGUAGES).map(([code, name]) => {
     const b = document.createElement('button');
@@ -171,7 +165,7 @@ pad.addEventListener('wheel', (e) => mode === 'touch' && setTilt(state.tilt + Ma
 
 const keys = new Set();
 addEventListener('keydown', (e) => {
-  if ($('ask').open || mode !== 'touch') return;
+  if (mode !== 'touch') return;
   if (e.key === ' ' && !e.repeat) {
     e.preventDefault();
     grab(!state.grab);
@@ -209,38 +203,8 @@ function rest() {
   show();
 }
 
-// --- Finishing -----------------------------------------------------------------------
-
-$('finish').onclick = () => {
-  $('ask-text').textContent = t(reads ? 'readBurette' : 'finish');
-  for (const id of ['reading', 'ask-c', 'found']) $(id).hidden = !reads;
-  $('reading').value = $('found').value = '';
-  $('ask').showModal();
-};
-$('ask').addEventListener('close', () => {
-  if ($('ask').returnValue !== 'yes') return;
-  const [reading, found] = ['reading', 'found'].map((id) => Number.parseFloat($(id).value.replace(',', '.')));
-  line.act({ kind: 'finish', ...(Number.isFinite(reading) && { reading }), ...(Number.isFinite(found) && { found }) });
-});
-
-// The photo is redrawn at a smaller size: this also removes the hidden data (place, date, phone).
-$('photo').querySelector('input').addEventListener('change', async (e) => {
-  const [file] = e.target.files;
-  e.target.value = '';
-  if (!file) return;
-  line.act({ kind: 'scanning' });
-  try {
-    const picture = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const scale = Math.min(1, 1600 / Math.max(picture.width, picture.height));
-    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(picture.width * scale), height: Math.round(picture.height * scale) });
-    canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
-    const image = canvas.toDataURL('image/jpeg', 0.86).split(',')[1];
-    const answer = await fetch('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json', 'x-room': room, 'x-secret': secret }, body: JSON.stringify({ image }) });
-    if (!answer.ok) line.act({ kind: 'unread' });
-  } catch {
-    line.act({ kind: 'unread' });
-  }
-});
+// The questions are on the screen, with its keyboard.
+$('finish').onclick = () => line.act({ kind: 'finish' });
 
 // --- Life of the page ------------------------------------------------------------------
 
@@ -275,7 +239,6 @@ function connect() {
     show();
     if ([4001, 4003, 4004].includes(detail.code)) {
       $('play').hidden = true;
-      $('photo').hidden = true;
       $('welcome').hidden = false;
       $('open').hidden = true;
       $('w-error').textContent = t(detail.code === 4004 ? 'roomFull' : 'noRoom');
@@ -288,11 +251,7 @@ function connect() {
       show();
     }
     if (detail.buzz) navigator.vibrate?.(detail.buzz);
-    if ('reads' in detail) reads = detail.reads;
-    if ('lobby' in detail) {
-      $('photo').hidden = !detail.lobby;
-      $('finish').disabled = detail.lobby;
-    }
+    if ('lobby' in detail) $('finish').disabled = detail.lobby;
   });
   let last = performance.now();
   // A timer, not a drawing loop: the pose must leave even when nothing changes on the phone.

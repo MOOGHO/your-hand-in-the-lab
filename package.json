@@ -1,7 +1,7 @@
 {
   "name": "your-hand-in-the-lab",
   "version": "0.1.0",
-  "description": "A virtual science lab on the classroom screen, where the phone is the student's hand.",
+  "description": "A titration done with the bare hand in front of a camera. The teacher sees how much each gesture distorted the result of each pupil.",
   "type": "module",
   "private": true,
   "license": "MIT",
@@ -17,7 +17,6 @@
     "@mediapipe/hands": "0.4.1675469240",
     "mysql2": "^3.27.0",
     "qrcode": "^1.5.4",
-    "redis": "^6.4.0",
     "selfsigned": "^5.5.0",
     "three": "^0.188.0",
     "ws": "^8.23.4"

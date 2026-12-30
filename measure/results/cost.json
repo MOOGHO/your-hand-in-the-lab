@@ -4,33 +4,18 @@
  "price": "DeepSeek V4.1 Flash, 0.3 USD in and 1.2 USD out per million tokens",
  "perCall": {
   "sheet": {
-   "calls": 5,
    "in": 2183,
-   "out": 173,
-   "usd": 0.000862
+   "out": 168,
+   "usd": 0.000856
   },
-  "reason": {
-   "calls": 201,
-   "in": 164,
-   "out": 26,
-   "usd": 0.00008
-  },
-  "next": {
-   "calls": 66,
-   "in": 245,
-   "out": 66,
-   "usd": 0.000153
-  },
-  "reaction": {
-   "calls": 34,
-   "in": 198,
-   "out": 132,
-   "usd": 0.000218
+  "why": {
+   "in": 231,
+   "out": 8,
+   "usd": 0.000079
   }
  },
- "oneLabUsd": 0.00031,
- "oneClassUsd": 0.0034,
- "classIs": "1 sheet read, 8 groups, 2 mistakes and 1 new lab each",
- "thousandClassesUsd": 3.4,
+ "classIs": "1 sheet read, 40 pupils, one sentence each",
+ "oneClassUsd": 0.004,
+ "thousandClassesUsd": 4,
  "serverUsdPerMonth": 7.34
 }

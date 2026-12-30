@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { equivalenceVolume, indicatorColour, indicatorFits, pH, titrationPH } from '../shared/chem.js';
-import { checkReaction, parseFormula, react } from '../shared/reaction.js';
+import { colourChange, equivalenceVolume, indicatorColour, indicatorFits, pH, titrationPH } from '../shared/chem.js';
 
 const near = (a, b, d) => assert.ok(Math.abs(a - b) <= d, `${a} should be ${b} +/- ${d}`);
 const setup = (analyte, titrant) => ({ analyte, analyteC: 0.1, analyteV: 20, titrant, titrantC: 0.1 });
@@ -63,26 +62,11 @@ test('our pH agrees with the independent table', () => {
   console.log(`${cases.length} cases, largest gap ${worst.toExponential(1)} pH unit`);
 });
 
-test('formulas and charges', () => {
-  assert.deepEqual(parseFormula('[Cu(NH3)4]^2+'), { atoms: { Cu: 1, N: 4, H: 12 }, charge: 2 });
-  assert.deepEqual(parseFormula('SO₄²⁻'), { atoms: { S: 1, O: 4 }, charge: -2 });
-  assert.deepEqual(parseFormula('OH-'), { atoms: { O: 1, H: 1 }, charge: -1 });
-  assert.deepEqual(parseFormula('Cu2+'), { atoms: { Cu: 1 }, charge: 2 });
-  assert.deepEqual(parseFormula('CuSO4'), { atoms: { Cu: 1, S: 1, O: 4 }, charge: 0 });
-  for (const bad of ['SO42-', 'Xx2', 'h2o', '', '(OH', '2H']) assert.throws(() => parseFormula(bad), undefined, bad);
-});
-
-const f = (formula, coef = 1) => ({ formula, coef });
-test('a reaction that loses an atom or a charge is refused', () => {
-  assert.deepEqual(checkReaction({ reactants: [f('Cu^2+'), f('OH-', 2)], products: [f('Cu(OH)2')] }), []);
-  assert.deepEqual(checkReaction({ reactants: [f('Cu^2+'), f('OH-')], products: [f('Cu(OH)2')] }).length, 3);
-  assert.deepEqual(checkReaction({ reactants: [f('Ag+'), f('Cl-')], products: [f('AgCl')] }), []);
-  assert.equal(checkReaction({ reactants: [f('Fe^3+')], products: [f('Fe^2+')] }).length, 1);
-  assert.deepEqual(checkReaction({ reactants: [f('H2O')], products: [f('H2O')] }), ['nothing changes']);
-});
-
-test('the limiting reactant stops the reaction and mass is conserved', () => {
-  const amounts = { 'Cu^2+': 1, 'OH-': 1 };
-  near(react(amounts, { reactants: [f('Cu^2+'), f('OH-', 2)], products: [f('Cu(OH)2')] }), 0.5, 1e-12);
-  assert.deepEqual(amounts, { 'Cu^2+': 0.5, 'OH-': 0, 'Cu(OH)2': 0.5 });
+test('the colour changes where the eye sees it, before or after the end point', () => {
+  // Right indicator: less than one drop away from the end point.
+  near(colourChange('bromothymolBlue', setup('HCl', 'NaOH')), 20, 0.05);
+  near(colourChange('phenolphthalein', setup('CH3COOH', 'NaOH')), 20, 0.05);
+  near(colourChange('methylOrange', setup('NH3', 'HCl')), 20, 0.1);
+  // Wrong indicator: methyl orange changes long before the end point of ethanoic acid.
+  assert.ok(colourChange('methylOrange', setup('CH3COOH', 'NaOH')) < 10);
 });

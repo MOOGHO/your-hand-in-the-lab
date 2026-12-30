@@ -34,9 +34,8 @@ export const config = {
   behindProxy: env.BEHIND_PROXY === '1',
   origins: (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   database: env.DATABASE ?? 'data/lab.db',
-  // For many schools: RDS for MySQL and DCS for Redis. Empty: SQLite and memory.
+  // For many schools: RDS for MySQL. Empty: SQLite.
   databaseUrl: env.DATABASE_URL ?? '',
-  redisUrl: env.REDIS_URL ?? '',
   teacherPin: env.TEACHER_PIN || String(randomInt(100000, 1000000)),
   pinIsGenerated: !env.TEACHER_PIN,
   ai: {
@@ -46,10 +45,9 @@ export const config = {
     key: (mode === 'maas' ? env.MAAS_API_KEY : PROVIDERS[mode]?.key) ?? '',
     model: (mode === 'maas' && env.MAAS_MODEL) || PROVIDERS[mode]?.model,
     timeout: Number(env.AI_TIMEOUT_MS ?? 60000),
-    perRoom: Number(env.AI_CALLS_PER_ROOM ?? 60),
+    perClass: Number(env.AI_CALLS_PER_CLASS ?? 120),
     perDay: Number(env.AI_CALLS_PER_DAY ?? 1500),
     // Behind a proxy, many schools use the same server.
     perAddress: Number(env.AI_CALLS_PER_ADDRESS ?? (env.BEHIND_PROXY === '1' ? 500 : 1500)),
-    perPhones: 15,
   },
 };

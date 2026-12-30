@@ -1,5 +1,5 @@
 // Films the 3D hand image by image, with a known gesture, and keeps the 21 points that MediaPipe sees.
-// The gestures are taken, turned and let go at several speeds. Usage: node measure/camera-points.js out.json
+// The gestures are taken, turned and let go at several speeds. Usage: node measure/camera-points.js out.json [images per second]
 
 import { writeFile } from 'node:fs/promises';
 import { launch, startServer } from './browser.js';
@@ -38,8 +38,9 @@ async function record({ seed, fps, look }) {
         out.push({ t: Math.round(t), trial, ...Object.fromEntries(Object.entries(wanted).map(([k, v]) => [k, Number(v.toFixed(3))])), points: points?.map((p) => p.map((v) => Number(v.toFixed(4)))) ?? null });
       }
     }
-    await go({ x: 0, y: 0 }, 1.2);
-    await go({ closed: 1 }, 1.2);
+    // The setting of the hand needs ten steady images.
+    await go({ x: 0, y: 0 }, Math.max(1.2, ${14 / fps}));
+    await go({ closed: 1 }, Math.max(1.2, ${14 / fps}));
     await go({ closed: 0 }, 0.6);
     const place = () => ({ x: rnd() * 1.7 - 0.85, y: rnd() * 1.7 - 0.95 });
     for (const roll of [25, 45, 60, 80]) for (const seconds of [0.22, 0.4, 0.8]) {
@@ -64,7 +65,7 @@ try {
     { seed: 1, fps: 25, look: {} },
     { seed: 2, fps: 12, look: { skin: 0x5a3825, light: 0.7 } },
     { seed: 3, fps: 12, look: { skin: 0xe0b090 } },
-  ].map(record));
+  ].map((film) => record({ ...film, fps: Number(process.argv[3] ?? film.fps) })));
   await writeFile(process.argv[2], JSON.stringify(films));
   for (const { seed, fps, images } of films) console.log(`film ${seed}: ${images.length} images, ${fps} per second, hand seen in ${images.filter((i) => i.points).length}`);
 } finally {

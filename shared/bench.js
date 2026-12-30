@@ -2,11 +2,12 @@
 // Deterministic: the same gestures always give the same result. Lengths in cm, volumes in mL.
 // In "contents", names that start with ~ are tracers: they count the mL that came from a bottle.
 
-import { equivalenceVolume, indicatorColour, indicatorFits, pH } from './chem.js';
-import { react } from './reaction.js';
+import { colourChange, equivalenceVolume, indicatorColour, indicatorFits, pH } from './chem.js';
 
 const STEP = 1 / 120;
 const DROP = 0.05;
+// Seconds between the hand that closes and the tap that is closed on the screen. A slow camera makes it longer.
+const LATE = 0.3;
 const RAD = Math.PI / 180;
 export const GRAB_DISTANCE = 13;
 
@@ -14,7 +15,6 @@ export const GRAB_DISTANCE = 13;
 // pouring speed in mL/s. grip: hand above the centre.
 export const GLASS = {
   bottle: { r: 3.6, h: 13, lip: [1.7, 6.5], capacity: 250, flow: 26, mouth: 2, grab: true },
-  cylinder: { r: 1.35, h: 17, lip: [1.35, 8.5], capacity: 25, flow: 9, mouth: 1.6, grab: true },
   pipette: { r: 0.4, h: 26, capacity: 25, mouth: 0.1, grab: true, grip: 9 },
   dropper: { r: 1.4, h: 7, lip: [0.2, 5.4], capacity: 30, mouth: 0.4, grab: true },
   wash: { r: 3.2, h: 13, lip: [4.2, 7.4], capacity: 500, flow: 12, mouth: 0.4, grab: true },
@@ -22,7 +22,6 @@ export const GLASS = {
   small: { r: 2.9, h: 7, capacity: 100, mouth: 2.9 },
   flask: { r: 4.1, h: 12, capacity: 125, mouth: 2.2 },
   volumetric: { r: 3.4, h: 20, capacity: 108, mouth: 1.2 },
-  beaker: { r: 3.9, h: 10, capacity: 250, mouth: 3.9 },
   waste: { r: 4.4, h: 9, capacity: 1000, mouth: 4.4 },
   burette: { r: 0.6, h: 30, capacity: 25, mouth: 0.6 },
 };
@@ -65,6 +64,7 @@ export class Bench {
     this.goggles = false;
     this.finished = null;
     this.streams = [];
+    this.late = LATE;
     LAYOUT[lab.type](this, lab);
   }
 
@@ -128,7 +128,6 @@ export class Bench {
       if (!item.heldBy && !item.fixed) this.#goHome(item);
     }
     if (this.items.has('burette')) this.#drip();
-    if (this.lab.type === 'mix') this.#mix();
   }
 
   // The closest object that a free hand would take.
@@ -339,6 +338,7 @@ export class Bench {
     const flask = this.items.get('flask');
     const rate = burette.volume > 0 ? tapRate(this.items.get('tap').open) : 0;
     burette.rate = rate;
+    burette.past = [...(burette.past ?? []), this.added()].slice(-Math.round(this.late / STEP));
     if (rate === 0) return;
     this.#handle();
     this.log('TAP_OPEN');
@@ -353,15 +353,7 @@ export class Bench {
     const left = this.equivalence() - this.added();
     if (left < 1 && left > 0 && !drops) this.log('FAST_NEAR_END');
     if (left < -this.lab.tolerance_mL) this.log('OVERSHOOT');
-  }
-
-  #mix() {
-    const beaker = this.items.get('beaker');
-    const extent = react(beaker.contents, this.lab.reaction);
-    if (extent > 0) {
-      beaker.extent = (beaker.extent || 0) + extent;
-      this.log('REACTION');
-    }
+    burette.late = this.added() - burette.past[0];
   }
 
   // Titrant that already left the burette.
@@ -377,6 +369,16 @@ export class Bench {
     return equivalenceVolume({
       analyte: analyte.product, analyteC: mmol, analyteV: 1, titrant: titrant.product, titrantC: titrant.c,
     });
+  }
+
+  // Volume at which the indicator of the flask changes colour. Null when there is nothing to see.
+  colourChange() {
+    const flask = this.items.get('flask');
+    const [indicator] = Object.entries(flask.drops).sort((a, b) => b[1] - a[1])[0] ?? [];
+    const { analyte, titrant } = this.lab;
+    const mmol = flask.contents[analyte.product] || 0;
+    if (!indicator || !mmol) return null;
+    return colourChange(indicator, { analyte: analyte.product, analyteC: mmol, analyteV: 1, titrant: titrant.product, titrantC: titrant.c, water: flask.volume - this.added() - 1 });
   }
 
   pH(id) {
@@ -398,10 +400,9 @@ export class Bench {
     return item.tint ?? WATER;
   }
 
-  // reading: the number of mL that the student read on the burette, if any.
-  // reading: volume read on the burette, in mL. found: concentration calculated by the student, in mol/L.
-  finish({ reading, found } = {}) {
-    this.finished ??= assess(this, reading, found);
+  // What the student wrote: the volume taken and the volume read on the burette, in mL, then the concentration in mol/L.
+  finish(written) {
+    this.finished ??= assess(this, written);
     return this.finished;
   }
 }
@@ -450,23 +451,13 @@ const LAYOUT = {
     bench.add('water', 'wash', 21, 6.5, { volume: 400 });
     bench.add('waste', 'waste', 37, 4.5, { receives: true, fixed: true });
   },
-  mix(bench, { a, b }) {
-    const fill = (s, mark) => ({ ...Object.fromEntries(s.ions.map(({ formula, coef }) => [formula, s.c * 200 * coef])), [mark]: 200 });
-    bench.add('goggles', 'goggles', -41, 2.5);
-    bench.add('bottleA', 'bottle', -31, 6.5, { volume: 200, contents: fill(a, '~a'), product: a.formula, tint: a.tint });
-    bench.add('bottleB', 'bottle', -21, 6.5, { volume: 200, contents: fill(b, '~b'), product: b.formula, tint: b.tint });
-    bench.add('cylinderA', 'cylinder', -11, 8.5, { receives: true, tint: a.tint });
-    bench.add('cylinderB', 'cylinder', 0, 8.5, { receives: true, tint: b.tint });
-    bench.add('beaker', 'beaker', 14, 5, { receives: true, fixed: true });
-    bench.add('waste', 'waste', 37, 4.5, { receives: true, fixed: true });
-  },
 };
 
 const round = (x, n = 2) => Number(x.toFixed(n));
 
 // Compares what is on the bench with what the lab asked. Each mistake carries its facts:
 // the sentence shown to the student may use these numbers and no others.
-export function assess(bench, reading, found) {
+export function assess(bench, { said, reading, found } = {}) {
   const { lab } = bench;
   const mistakes = [];
   const add = (code, facts = {}) => mistakes.push({ code, ...facts });
@@ -482,7 +473,9 @@ export function assess(bench, reading, found) {
     const drops = bench.events.filter((e) => e.code === 'INDICATOR' && e.into === 'flask');
     if ((bench.poured['stock>flask'] || 0) > 0.5) add('NOT_MEASURED');
     if (bench.has('PIPETTE_IN_BOTTLE')) add('PIPETTE_IN_BOTTLE');
-    if (Math.abs(taken - lab.analyte.mL) > 0.3) add('WRONG_VOLUME', { expected_mL: lab.analyte.mL, measured_mL: round(taken, 1) });
+    // A student who saw the volume and wrote it made no mistake.
+    const counted = Number.isFinite(said) ? said : lab.analyte.mL;
+    if (Math.abs(taken - counted) > 0.3) add('WRONG_VOLUME', { expected_mL: round(counted, 1), measured_mL: round(taken, 1) });
     if (!drops.length) add('NO_INDICATOR');
     else {
       const used = drops[0].indicator;
@@ -500,11 +493,11 @@ export function assess(bench, reading, found) {
     if (bench.has('FAST_NEAR_END')) add('FAST_NEAR_END');
     if (Number.isFinite(reading) && Math.abs(reading - added) > 0.1) add(Math.abs(reading - added) > 0.25 ? 'MISREAD_SCALE' : 'MISREAD', { read_mL: round(reading), poured_mL: round(added) });
     if (Number.isFinite(reading) && Number.isFinite(found)) {
-      // Only the calculation is checked here, with the volume that the student read.
-      const right = (lab.analyte.c * reading) / equivalenceVolume({ analyte: lab.analyte.product, analyteC: lab.analyte.c, analyteV: lab.analyte.mL, titrant: lab.titrant.product, titrantC: lab.titrant.c });
+      // Only the calculation is checked here, with the volumes that the student wrote.
+      const right = (lab.analyte.c * reading) / equivalenceVolume({ analyte: lab.analyte.product, analyteC: lab.analyte.c, analyteV: counted, titrant: lab.titrant.product, titrantC: lab.titrant.c });
       if (Math.abs(found - right) > 0.05 * right) add('WRONG_RESULT', { found_c: found, right_c: Number(right.toPrecision(3)) });
     }
-    result = { taken_mL: round(taken), added_mL: round(added), equivalence_mL: round(expected), pH: round(bench.pH('flask')) };
+    result = { taken_mL: round(taken), added_mL: round(added), equivalence_mL: round(expected), turn_mL: bench.colourChange() === null ? null : round(bench.colourChange()), late_mL: round(bench.items.get('burette').late ?? 0), pH: round(bench.pH('flask')) };
   }
 
   if (lab.type === 'dilution') {
@@ -520,18 +513,6 @@ export function assess(bench, reading, found) {
     if (gap < -0.6) add('UNDER_LINE', { ...facts, missing_mL: round(-gap, 1) });
     const c = flask.volume > 0 ? (flask.contents[lab.product] || 0) / flask.volume : 0;
     result = { taken_mL: round(taken), final_mL: round(flask.volume), c: Number(c.toPrecision(3)) };
-  }
-
-  if (lab.type === 'mix') {
-    const beaker = bench.items.get('beaker');
-    if ((bench.poured['bottleA>beaker'] || 0) + (bench.poured['bottleB>beaker'] || 0) > 0.5) add('NOT_MEASURED');
-    const taken = { a: beaker.contents['~a'] || 0, b: beaker.contents['~b'] || 0 };
-    for (const side of ['a', 'b']) {
-      if (Math.abs(taken[side] - lab[side].mL) > 0.8) {
-        add('WRONG_VOLUME', { product: lab[side].formula, expected_mL: lab[side].mL, measured_mL: round(taken[side], 1) });
-      }
-    }
-    result = { a_mL: round(taken.a), b_mL: round(taken.b), extent_mmol: round(beaker.extent || 0, 3) };
   }
 
   if (bench.spilled > 0.5) add('SPILL', { spilled_mL: round(bench.spilled, 1) });

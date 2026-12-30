@@ -38,7 +38,7 @@ try {
   line(health.ok && state.ok, `health, AI mode ${state.ai}${state.model ? `, model ${state.model}` : ''}`);
   line(health.headers.get('content-security-policy')?.includes("default-src 'self'"), 'security headers');
   line((await fetch(`${base}/hand/`)).ok && (await fetch(`${base}/screen/`)).ok, 'pages of the phone and of the screen');
-  line((await fetch(`${base}/api/labs`, { method: 'POST', body: '{}' })).status === 403, 'a lab cannot be added without the teacher PIN');
+  line((await fetch(`${base}/teacher/`)).ok && (await fetch(`${base}/api/classes`, { method: 'POST', body: '{}' })).status === 403, 'page of the teacher, and no class opens without the PIN');
 
   const room = await (await fetch(`${base}/api/rooms`, { method: 'POST' })).json();
   line(room.links[0].link.startsWith(base.startsWith('https') ? base : 'http'), `the QR code opens ${room.links[0].link.split('#')[0]}`);

@@ -23,27 +23,26 @@ $S/set-key.sh root@ADDRESS      # asks for the MaaS key and the teacher PIN, sen
 node $S/check.mjs https://A-B-C-D.sslip.io
 ```
 
-## A network of schools: RDS and Redis
+## A network of schools: RDS for MySQL
 
-One school needs neither: SQLite holds the labs, and the memory of the server holds the rooms. They would multiply the bill by 4.5 to 10.6. For a network of schools, one setting turns them on, and the same code uses them:
+One school does not need it: SQLite holds the classes and the results. It would multiply the bill by 4.4 to 8.4. For a network of schools, one setting turns it on, and the same code uses it:
 
 | | One school | `managed_data=true` |
 | --- | --- | --- |
-| Labs and attempts | SQLite file, copied to OBS | RDS for MySQL 8.0, 7 days of automatic backups |
-| Open rooms | Memory: a restart closes them | DCS for Redis 6.0: after a restart, each class and each hand find their place again |
-| USD per month, Cairo | 7.34 | 77.79 |
-| USD per month, Johannesburg | 7.90 | 41.77 |
+| Classes and results | SQLite file, copied to OBS | RDS for MySQL 8.0, 7 days of automatic backups |
+| USD per month, Cairo | 7.34 | 61.31 |
+| USD per month, Johannesburg | 7.90 | 40.86 |
 
-The second column counts the smallest MySQL and Redis of the region and an ECS with 4 GB. These services also cost during the holidays.
+The second column counts the smallest MySQL of the region and an ECS with 4 GB. It also costs during the holidays.
 
 ```sh
 export TF_VAR_data_password=...   # 16 to 32 letters, digits, - and _
 terraform plan -var managed_data=true -var flavor=t7.large.2 ...
-$S/set-data.sh root@ADDRESS       # sends the two addresses to the server by SSH only
+$S/set-data.sh root@ADDRESS       # sends the address to the server by SSH only
 ```
 
-Terraform writes this password in its state file: keep the state private. The labs already saved in SQLite are not copied.
-`tests/cloud-data.test.js` compares MySQL with SQLite on a real MariaDB 10.11, and restarts the server with an imitation of Redis.
+Terraform writes this password in its state file: keep the state private. The classes already saved in SQLite are not copied.
+`tests/cloud-data.test.js` compares MySQL with SQLite when `TEST_DATABASE_URL` gives it a real server.
 
 ## What we did not take, and why
 

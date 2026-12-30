@@ -3,16 +3,18 @@
 
 import { writeFile } from 'node:fs/promises';
 import { launch, sleep, startServer } from './browser.js';
-import { SIXTY } from './drive.js';
+import { REPORT, SIXTY, answer } from './drive.js';
 import { openStudio } from './film/studio.js';
 import { save } from './score.js';
 
+const LATER = (ms) => `{ const Eye = Worker; window.Worker = class extends Eye { set onmessage(f) { super.onmessage = (e) => { window.images = (window.images ?? 0) + 1; setTimeout(() => f(e), ${ms}); }; } }; }`;
 const studio = await openStudio();
 const server = await startServer();
 const browser = await launch({ args: ['--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] });
 
-async function whole(lab, { plan = {}, look = {}, mobile = false } = {}) {
-  const page = await browser.page('about:blank', { w: mobile ? 844 : 1280, h: mobile ? 390 : 720, mobile, before: SIXTY });
+// late: milliseconds added to each image, like the processor of a cheaper phone.
+async function whole(lab, { plan = {}, look = {}, mobile = false, late = 0 } = {}) {
+  const page = await browser.page('about:blank', { w: mobile ? 844 : 1280, h: mobile ? 390 : 720, mobile, before: `${SIXTY}; ${LATER(late)}` });
   // The film comes from another address, only for this measure.
   await page.call('Page.setBypassCSP', { enabled: true });
   await page.call('Page.navigate', { url: `${server.url}/screen/?lang=en&lab=${lab}` });
@@ -31,6 +33,8 @@ async function whole(lab, { plan = {}, look = {}, mobile = false } = {}) {
     window.play = { student, wrong: { grab: 0, frames: 0 }, away: [], trace: [], fix: { x: 0, y: 0 }, tilts: [] };
     const start = performance.now();
     let steps = 0;
+    window.images = 0;
+    play.start = start;
     window.playing = setInterval(() => {
       const due = Math.floor((performance.now() - start) * 0.06) - steps;
       let move;
@@ -55,26 +59,31 @@ async function whole(lab, { plan = {}, look = {}, mobile = false } = {}) {
     }, 16);
   })`);
   await page.until('play.student.done', 170000);
-  const reading = await page.run(`labScreen.lab.type === 'titration' ? Math.round(labScreen.bench.added() * 20) / 20 : null`);
-  if (process.argv.includes('--pictures')) await page.shot(`docs/images/camera-${mobile ? 'phone' : 'pc'}.png`);
-  await page.run(reading === null ? `document.querySelector('#finish').click()` : `document.querySelector('#finish').click(); document.querySelector('#reading').value = '${reading}'; document.querySelector('#ask button').click()`);
+  if (process.argv.includes('--pictures') && !late) await page.shot(`docs/images/camera-${mobile ? 'phone' : 'pc'}.png`);
+  await page.run(`document.querySelector('#finish').click()`);
+  if (lab.startsWith('titration')) await answer(page, plan);
   await page.until('labScreen.bench.finished');
   const report = await page.run(`(() => {
     clearInterval(playing);
     const at = (list, q) => { const s = [...list].sort((a, b) => a - b); return Number((s[Math.floor(q * s.length)] ?? 0).toFixed(1)); };
-    const { mistakes, result, seconds } = labScreen.bench.finished;
-    return { mistakes: mistakes.map((m) => m.code), result, seconds, imageMs: { p50: at(labScreen.camera.times, 0.5), p95: at(labScreen.camera.times, 0.95) }, wrongGripPercent: Number((100 * play.wrong.grab / play.wrong.frames).toFixed(1)), graspErrorCm: { p50: at(play.away, 0.5), max: at(play.away, 0.999) }, tiltErrorDegrees: { p50: at(play.tilts, 0.5), p90: at(play.tilts, 0.9) } };
+    const { taken_mL, added_mL, turn_mL } = labScreen.bench.finished.result;
+    return { taken_mL, added_mL, turn_mL, imagesPerSecond: Number((images / (performance.now() - play.start) * 1000).toFixed(1)), imageMs: { p50: at(labScreen.camera.times, 0.5), p95: at(labScreen.camera.times, 0.95) }, wrongGripPercent: Number((100 * play.wrong.grab / play.wrong.frames).toFixed(1)), graspErrorCm: { p50: at(play.away, 0.5), max: at(play.away, 0.999) }, tiltErrorDegrees: { p50: at(play.tilts, 0.5), p90: at(play.tilts, 0.9) } };
   })()`);
+  Object.assign(report, await page.run(REPORT));
   const trace = process.argv.find((a) => a.startsWith('--trace='))?.slice(8);
   if (trace) await writeFile(trace, JSON.stringify(await page.run('play.trace')));
   await page.close();
-  return { lab, plan, look, mobile, settingMs: Math.round(setting), ...report, errors: page.errors };
+  return { lab, plan, look, mobile, late, settingMs: Math.round(setting), ...report, errors: page.errors };
 }
 
 const only = process.argv.find((a) => a.startsWith('--lab='))?.slice(6);
+const mistakes = { wrongVolume_mL: -1, extra_mL: 1.2 };
+const play = (list) => Promise.all(list.map((args) => whole(...args).catch((e) => ({ lab: args[0], plan: {}, ...args[1], failed: e.message }))));
 let plays;
 try {
-  plays = await Promise.all((only ? [[only]] : [['titration-hcl'], ['mix-copper-hydroxide', { mobile: true }]]).map((args) => whole(...args).catch((e) => ({ lab: args[0], failed: e.message }))));
+  // Two at a time: more films on one PC would slow each other down.
+  if (only) plays = await play([[only, { mobile: process.argv.includes('--mobile'), plan: process.argv.includes('--mistakes') ? mistakes : {}, late: Number(process.argv.find((a) => a.startsWith('--late='))?.slice(7) ?? 0) }]]);
+  else plays = [...await play([['titration-hcl'], ['titration-ammonia', { mobile: true, plan: mistakes }]]), ...await play([['titration-vinegar', { mobile: true, late: 60 }], ['titration-hcl', { mobile: true, late: 60, plan: mistakes }]])];
 } finally {
   await browser.close();
   server.stop();

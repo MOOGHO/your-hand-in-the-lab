@@ -34,3 +34,24 @@ export async function touch(hand, on) {
     pad.dispatchEvent(new PointerEvent('${on ? 'pointerdown' : 'pointerup'}', { pointerId: 7, pointerType: 'touch', bubbles: true, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 }));
   })()`);
 }
+
+// Types the three answers of a student who reads well, then what the first mistake does to the result.
+export async function answer(screen, { side = 'high', why = '', misread_mL = 0 } = {}) {
+  await screen.until(`!document.querySelector('#ask').hidden`);
+  await screen.run(`(() => {
+    const { analyte, titrant } = labScreen.lab;
+    const reading = Math.round((labScreen.bench.added() + ${misread_mL}) * 20) / 20;
+    for (const [id, v] of Object.entries({ said: analyte.mL, reading, found: Number(((titrant.c * reading) / analyte.mL).toPrecision(3)) })) document.querySelector('#' + id).value = v;
+    document.querySelector('#ask button').click();
+  })()`);
+  // Without any liquid poured, there is no result to explain: the report comes at once.
+  await screen.until(`!document.querySelector('#why').hidden || !document.querySelector('#report').hidden`);
+  if (await screen.run(`document.querySelector('#report').hidden`)) await screen.run(`document.querySelector('#side').value = '${side}'; document.querySelector('#reason').value = ${JSON.stringify(why)}; document.querySelector('#why button').click()`);
+  await screen.until(`!document.querySelector('#report').hidden`);
+}
+
+// What the report says: the prices in percent, the mistakes.
+export const REPORT = `(() => {
+  const { prices, mistakes, written } = labScreen.played;
+  return { mistakes: mistakes.map((m) => m.code), seconds: labScreen.bench.finished.seconds, ...(prices && { gapPercent: +(100 * prices.total).toFixed(1), charged: Object.fromEntries(prices.wrong.map((k) => [k, +(100 * prices.share[k]).toFixed(1)])), unsure: prices.unsure, late_mL: written.late }) };
+})()`;

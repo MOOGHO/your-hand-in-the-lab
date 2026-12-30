@@ -23,13 +23,11 @@ for (const [i, sheet] of SHEETS.entries()) {
   const { type, ...fields } = sheet.expected;
   const draft = raw ? draftFrom(raw.answer) : { lab: null };
   const row = { file: files[i], lang: sheet.lang, type, ms: raw?.ms, tokens: raw?.tokens, error, right: 0, empty: 0, wrong: [], fields: 0 };
-  if (type === 'other') Object.assign(row, { refused: !draft.lab });
+  if (type !== 'titration') Object.assign(row, { refused: !draft.lab });
   else {
-    // In a mixture, the order of the two solutions does not matter.
-    const swap = draft.lab?.type === 'mix' && draft.lab.a.formula !== fields['a.formula'];
     for (const [path, value] of Object.entries(fields)) {
       row.fields++;
-      const got = draft.lab?.type === type ? at(draft.lab, swap ? path.replace(/^[ab]/, (s) => ({ a: 'b', b: 'a' })[s]) : path) ?? null : null;
+      const got = draft.lab ? at(draft.lab, path) ?? null : null;
       const same = typeof value === 'number' ? typeof got === 'number' && Math.abs(got - value) <= Math.abs(value) * 0.002 : got === value;
       if (same) row.right++;
       else if (got === null) row.empty++;
@@ -38,10 +36,10 @@ for (const [i, sheet] of SHEETS.entries()) {
     row.perfect = row.right === row.fields;
   }
   rows.push(row);
-  console.log(row.file, type === 'other' ? (row.refused ? 'refused, right' : 'NOT refused') : `${row.right}/${row.fields} right, ${row.empty} empty`, row.wrong.join('; '), error ?? '', `${raw?.ms ?? '-'} ms`);
+  console.log(row.file, type !== 'titration' ? (row.refused ? 'refused, right' : 'NOT refused') : `${row.right}/${row.fields} right, ${row.empty} empty`, row.wrong.join('; '), error ?? '', `${raw?.ms ?? '-'} ms`);
 }
-const labs = rows.filter((r) => r.type !== 'other');
-const others = rows.filter((r) => r.type === 'other');
+const labs = rows.filter((r) => r.type === 'titration');
+const others = rows.filter((r) => r.type !== 'titration');
 const sum = (list, f) => list.reduce((s, r) => s + f(r), 0);
 const fields = sum(labs, (r) => r.fields);
 const summary = {

@@ -16,11 +16,10 @@ With `managed_data=true`, for a network of schools:
 | System disk 40 GB, GPSSD | 4.40 | 4.96 | 5.00 |
 | Smallest single MySQL | 42.65 | 21.60 | 16.00 |
 | Its disk, 40 GB | 9.20 | 9.24 | 8.56 |
-| Smallest single Redis | 16.48 (1 GB) | 0.91 (128 MB) | 0.90 (128 MB) |
-| **Total, many schools** | **77.79** | **41.77** | **35.52** |
+| **Total, many schools** | **61.31** | **40.86** | **34.62** |
 
 Delay measured from Morocco the same day: Dublin 85 to 91 ms, Cairo 108 to 110 ms, Istanbul 110 to 112 ms, Johannesburg 215 to 254 ms, Hong Kong 228 to 235 ms. We have no measure from other countries.
 
-MaaS exists only in Hong Kong. DeepSeek V4.1 Flash: 0.3 USD per million tokens read, 1.2 USD per million tokens written. The cost of one lab is in `measure/results/cost.json`.
+MaaS exists only in Hong Kong. DeepSeek V4.1 Flash: 0.3 USD per million tokens read, 1.2 USD per million tokens written. The cost of one class is in `measure/results/cost.json`.
 
 Not known: prices of traffic in Africa, stock of `t7` in each region.

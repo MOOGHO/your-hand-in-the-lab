@@ -1,6 +1,6 @@
 ---
 name: huawei-deploy-lab
-description: Deploy, check, update or remove the "Your Hand in the Lab" server on Huawei Cloud. Use when the user asks to put the lab online, to deploy on ECS, to add RDS for MySQL or DCS for Redis, to estimate its monthly cost, to change its MaaS key, or to destroy the server.
+description: Deploy, check, update or remove the "Your Hand in the Lab" server on Huawei Cloud. Use when the user asks to put the lab online, to deploy on ECS, to add RDS for MySQL, to estimate its monthly cost, to change its MaaS key, or to destroy the server.
 ---
 
 # Deploy the lab on Huawei Cloud
@@ -23,8 +23,8 @@ The Terraform files are in `infra/` at the root of the repository. The scripts o
 4. Wait for the first start: `ssh root@ADDRESS cloud-init status --wait`.
 5. `scripts/deploy.sh root@ADDRESS` sends the committed code and starts the service.
 6. `scripts/set-key.sh root@ADDRESS` when a MaaS key exists. Without it the lab runs with recorded answers.
-7. Only for a network of schools: plan again with `managed_data=true`, show the new price, wait for a new "yes", then `scripts/set-data.sh root@ADDRESS`. The server moves from SQLite and memory to RDS and Redis. Never propose it for one school.
-8. `node scripts/check.mjs https://NAME`: health, headers, room, WebSocket relay and its delay.
+7. Only for a network of schools: plan again with `managed_data=true`, show the new price, wait for a new "yes", then `scripts/set-data.sh root@ADDRESS`. The server moves from SQLite to RDS. Never propose it for one school.
+8. `node scripts/check.mjs https://NAME`: health, headers, page of the teacher, room, WebSocket relay and its delay.
 9. Give the user the address and the result of the check, including what failed.
 
 ## When something fails

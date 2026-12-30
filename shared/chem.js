@@ -111,6 +111,21 @@ export function indicatorColour(name, x) {
   return [...out.slice(0, 3).map(Math.round), Number(out[3].toFixed(3))];
 }
 
+// Volume of titrant at which a student sees the colour change, or null when it never comes.
+export function colourChange(name, setup) {
+  const rising = PRODUCTS[setup.titrant].role === 'base';
+  const stop = INDICATORS[name].stop[rising ? 'base' : 'acid'];
+  const passed = (v) => (rising ? titrationPH(setup, v) >= stop : titrationPH(setup, v) <= stop);
+  let [low, high] = [0, 4 * equivalenceVolume(setup)];
+  if (!passed(high)) return null;
+  for (let i = 0; i < 40; i++) {
+    const v = (low + high) / 2;
+    if (passed(v)) high = v;
+    else low = v;
+  }
+  return high;
+}
+
 // An indicator fits when its visible end point falls within 0.1 mL (or 1 %) of the equivalence.
 export function indicatorFits(name, setup) {
   const eq = equivalenceVolume(setup);

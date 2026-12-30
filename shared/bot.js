@@ -144,8 +144,7 @@ export class Student {
       yield* this.#drop();
     }
     if (plan.spill_mL) {
-      const id = lab.type === 'mix' ? 'bottleA' : 'stock';
-      yield* this.#take(id);
+      yield* this.#take('stock');
       yield* this.#go({ x: -14, y: 30 }, 0.6);
       bench.assist = false;
       const before = bench.spilled;
@@ -160,7 +159,6 @@ export class Student {
     }
     if (lab.type === 'titration') yield* this.#titration();
     if (lab.type === 'dilution') yield* this.#dilution();
-    if (lab.type === 'mix') yield* this.#mix();
     yield* this.#wait(0.5);
   }
 
@@ -243,30 +241,6 @@ export class Student {
     const line = Math.min(capacityOf(flask) - 0.2, lab.final_mL + (plan.extra_mL ?? 0) - (plan.missing_mL ?? 0));
     yield* this.#pour('water', 'volumetric', () => flask.volume, line);
   }
-
-  *#mix() {
-    const { bench, plan } = this;
-    const { lab } = bench;
-    const beaker = bench.items.get('beaker');
-    for (const side of ['a', 'b']) {
-      const S = side.toUpperCase();
-      const goal = lab[side].mL + (side === 'a' ? plan.wrongVolume_mL ?? 0 : 0);
-      if (plan.direct) {
-        const before = beaker.volume;
-        yield* this.#pour(`bottle${S}`, 'beaker', () => beaker.volume - before, goal);
-        continue;
-      }
-      const cylinder = bench.items.get(`cylinder${S}`);
-      yield* this.#pour(`bottle${S}`, `cylinder${S}`, () => cylinder.volume, goal);
-      yield* this.#take(`cylinder${S}`);
-      yield* this.#go({ y: 24 }, 0.4);
-      yield* this.#go({ x: beaker.x - 9 }, 0.5);
-      yield* this.#go({ tilt: 118 }, 1);
-      yield* this.#watch(() => cylinder.volume, (v) => v <= 0.01, 12);
-      yield* this.#go({ tilt: 0 }, 0.3);
-      yield* this.#drop();
-    }
-  }
 }
 
 // Plays a whole lab and returns the report.
@@ -275,7 +249,7 @@ export function play(lab, options = {}) {
   const student = new Student(bench, options);
   for (let i = 0; i < 400 / FRAME && !student.done; i++) bench.step(FRAME, [student.next()]);
   const reading = lab.type === 'titration' ? Math.round((bench.added() + (options.plan?.misread_mL ?? 0)) * 20) / 20 : undefined;
-  return { ...bench.finish({ reading, found: options.plan?.found }), done: student.done, bench };
+  return { ...bench.finish({ said: options.plan?.said, reading, found: options.plan?.found }), done: student.done, bench };
 }
 
 // The last check of a new lab: a careful robot must be able to finish it without any mistake.

@@ -18,6 +18,8 @@ const PROOF_MS = 200;
 // A hand that comes back after this time, and farther than this share of half the bench, is another hand.
 const GONE_MS = 600;
 const FAR = 0.45;
+// A wrong angle during a quick movement froze the hand halfway. Turning the wrist moves the palm less than this: 7 cm of bench.
+const LEASH = 0.15;
 const limit = (v, max) => Math.max(-max, Math.min(max, v));
 const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
 
@@ -42,7 +44,7 @@ export class CameraHand {
   step = 'open';
   state = { x: 0, y: 0, tilt: 0, grab: false, grabCount: 0 };
   #seen = [];
-  #anchor = new Anchor();
+  #anchor = new Anchor(LEASH);
   #count = 0;
   #first = 0;
   #gone = null;

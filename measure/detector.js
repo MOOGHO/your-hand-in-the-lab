@@ -1,12 +1,12 @@
 // Does the bench see the right mistake, and only that one?
-// Robot students with a trembling hand and slow eyes play the ten first labs.
+// Robot students with a trembling hand and slow eyes play the five labs.
 // Limit: the robot was written by the authors of the rules. This checks the application, not real students.
 
 import { play } from '../shared/bot.js';
-import { firstLabs } from '../server/store.js';
+import { LABS as labs } from '../shared/labs.js';
 import { rate, save } from './score.js';
 
-const SEEDS = 6;
+const SEEDS = 11;
 const PLANS = {
   titration: {
     NO_GOGGLES: { noGoggles: true }, PIPETTE_IN_BOTTLE: { fromBottle: true }, NOT_MEASURED: { direct: true }, WRONG_VOLUME: { wrongVolume_mL: -2 },
@@ -14,10 +14,8 @@ const PLANS = {
     OVERSHOOT: { extra_mL: 1.2 }, STOPPED_EARLY: { missing_mL: 1.5 }, MISREAD: { misread_mL: 0.15 }, MISREAD_SCALE: { misread_mL: 1 }, WRONG_RESULT: { found: 0.01 }, SPILL: { spill_mL: 4 },
   },
   dilution: { NO_GOGGLES: { noGoggles: true }, PIPETTE_IN_BOTTLE: { fromBottle: true }, NOT_MEASURED: { direct: true }, WRONG_VOLUME: { wrongVolume_mL: 2 }, OVER_LINE: { extra_mL: 3 }, UNDER_LINE: { missing_mL: 4 } },
-  mix: { NO_GOGGLES: { noGoggles: true }, NOT_MEASURED: { direct: true }, WRONG_VOLUME: { wrongVolume_mL: 3 }, SPILL: { spill_mL: 4 } },
 };
 
-const labs = firstLabs();
 const seen = {};
 const careful = {};
 const missed = [];
@@ -26,7 +24,7 @@ let total = 0;
 for (const { id, lab } of labs) {
   for (let seed = 1; seed <= SEEDS; seed++) {
     // Reaction 0.15 to 0.4 s, tremor 0 to 1.
-    const student = { seed: seed * 97, reaction: 0.15 + 0.05 * (seed - 1), tremor: (seed - 1) / (SEEDS - 1) };
+    const student = { seed: seed * 97, reaction: 0.15 + 0.025 * (seed - 1), tremor: (seed - 1) / (SEEDS - 1) };
     const clean = play(lab, student);
     const key = `tremor ${student.tremor.toFixed(1)}, reaction ${student.reaction.toFixed(2)} s`;
     careful[key] ??= { plays: 0, withoutMistake: 0, codes: {} };

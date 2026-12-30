@@ -2,8 +2,7 @@
 // The model only copies what is printed. Code recognises the products and converts the units.
 
 import { ask } from './ai.js';
-import { checkLab, mixLab } from '../shared/lab.js';
-import { KNOWN } from '../shared/known.js';
+import { checkLab } from '../shared/lab.js';
 
 const FIELDS = {
   titration: ['analyte_name', 'analyte_concentration', 'analyte_volume', 'titrant_name', 'titrant_concentration'],
@@ -128,30 +127,7 @@ export function draftFrom(raw) {
     };
     // On many sheets the concentration of the analyte is what the student must find: the teacher gives it.
     if (lab.analyte.c === null) missing.push('analyte_concentration');
-  } else if (raw.kind === 'dilution') {
-    const product = get('solution_name', productOf(raw.solution_name));
-    lab = {
-      type: 'dilution',
-      product,
-      stock_c: get('stock_concentration', concentrationOf(raw.stock_concentration, product)),
-      target_c: get('target_concentration', concentrationOf(raw.target_concentration, product)),
-      final_mL: get('final_volume', volumeOf(raw.final_volume)),
-    };
-  } else if (raw.kind === 'mix') {
-    const [a, b] = [get('a_name', productOf(raw.a_name)), get('b_name', productOf(raw.b_name))];
-    const values = {
-      [a]: { c: concentrationOf(raw.a_concentration, a), mL: get('a_volume', volumeOf(raw.a_volume)) },
-      [b]: { c: concentrationOf(raw.b_concentration, b), mL: get('b_volume', volumeOf(raw.b_volume)) },
-    };
-    for (const [side, name] of [['a', a], ['b', b]]) if (name && values[name].c === null) missing.push(`${side}_concentration`);
-    const known = KNOWN.find((k) => (k.a.formula === a && k.b.formula === b) || (k.a.formula === b && k.b.formula === a));
-    if (known) {
-      lab = mixLab(known.id);
-      Object.assign(lab.a, values[known.a.formula]);
-      Object.assign(lab.b, values[known.b.formula]);
-    } else if (a && b) return { lab: null, missing, problems: ['this mixture is not in the list'], mixture: { a, b, values } };
   }
-  if (!lab) return { lab: null, missing, problems: ['this kind of sheet cannot be played yet'] };
-  lab.scanned = true;
+  if (!lab) return { lab: null, missing, problems: ['this sheet is not a titration'] };
   return { lab, missing, problems: missing.length ? [] : checkLab(lab) };
 }

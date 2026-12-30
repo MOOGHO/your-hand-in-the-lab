@@ -1,88 +1,93 @@
 {
  "date": "2026-12-30",
  "summary": {
-  "mistakesMadeOnPurpose": 438,
-  "found": "438/438 (100 %, 95 % interval 99 % to 100 %)",
+  "mistakesMadeOnPurpose": 583,
+  "found": "583/583 (100 %, 95 % interval 99 % to 100 %)",
   "carefulPlays": {
-   "tremor 0.0, reaction 0.15 s": "10/10 without mistake {}",
-   "tremor 0.2, reaction 0.20 s": "10/10 without mistake {}",
-   "tremor 0.4, reaction 0.25 s": "10/10 without mistake {}",
-   "tremor 0.6, reaction 0.30 s": "10/10 without mistake {}",
-   "tremor 0.8, reaction 0.35 s": "10/10 without mistake {}",
-   "tremor 1.0, reaction 0.40 s": "10/10 without mistake {}"
+   "tremor 0.0, reaction 0.15 s": "5/5 without mistake {}",
+   "tremor 0.1, reaction 0.17 s": "5/5 without mistake {}",
+   "tremor 0.2, reaction 0.20 s": "5/5 without mistake {}",
+   "tremor 0.3, reaction 0.23 s": "5/5 without mistake {}",
+   "tremor 0.4, reaction 0.25 s": "5/5 without mistake {}",
+   "tremor 0.5, reaction 0.28 s": "5/5 without mistake {}",
+   "tremor 0.6, reaction 0.30 s": "5/5 without mistake {}",
+   "tremor 0.7, reaction 0.33 s": "5/5 without mistake {}",
+   "tremor 0.8, reaction 0.35 s": "5/5 without mistake {}",
+   "tremor 0.9, reaction 0.38 s": "5/5 without mistake {}",
+   "tremor 1.0, reaction 0.40 s": "5/5 without mistake {}"
   },
   "strongTrembling": {
-   "tremor 2": "30/30 without mistake {}",
-   "tremor 3": "30/30 without mistake {}",
-   "tremor 4": "16/30 without mistake {\"FAST_NEAR_END\":2,\"TOO_MUCH_INDICATOR\":2,\"WRONG_VOLUME\":15}",
-   "tremor 6": "6/30 without mistake {\"FAST_NEAR_END\":3,\"WRONG_VOLUME\":36,\"TOO_MUCH_INDICATOR\":3,\"SPILL\":5,\"OVERSHOOT\":1,\"OVER_LINE\":1}"
+   "tremor 2": "15/15 without mistake {}",
+   "tremor 3": "15/15 without mistake {}",
+   "tremor 4": "11/15 without mistake {\"FAST_NEAR_END\":2,\"TOO_MUCH_INDICATOR\":2}",
+   "tremor 6": "5/15 without mistake {\"FAST_NEAR_END\":4,\"WRONG_VOLUME\":6,\"TOO_MUCH_INDICATOR\":3,\"SPILL\":5,\"OVER_LINE\":1}"
   },
-  "playsWithASecondMistake": "11/438"
+  "playsWithASecondMistake": "22/583"
  },
  "seen": {
   "NO_GOGGLES": {
-   "made": 60,
-   "seen": 60
+   "made": 55,
+   "seen": 55
   },
   "PIPETTE_IN_BOTTLE": {
-   "made": 30,
-   "seen": 30
+   "made": 55,
+   "seen": 55
   },
   "NOT_MEASURED": {
-   "made": 60,
-   "seen": 60
+   "made": 55,
+   "seen": 55
   },
   "WRONG_VOLUME": {
-   "made": 60,
-   "seen": 60
+   "made": 55,
+   "seen": 55
   },
   "NO_INDICATOR": {
-   "made": 18,
-   "seen": 18
+   "made": 33,
+   "seen": 33
   },
   "INDICATOR_LATE": {
-   "made": 18,
-   "seen": 18
+   "made": 33,
+   "seen": 33
   },
   "TOO_MUCH_INDICATOR": {
-   "made": 18,
-   "seen": 18
+   "made": 33,
+   "seen": 33
   },
   "OVERSHOOT": {
-   "made": 18,
-   "seen": 18
+   "made": 33,
+   "seen": 33
   },
   "STOPPED_EARLY": {
-   "made": 18,
-   "seen": 18
+   "made": 33,
+   "seen": 33
   },
   "MISREAD": {
-   "made": 18,
-   "seen": 18
+   "made": 33,
+   "seen": 33
   },
   "MISREAD_SCALE": {
-   "made": 18,
-   "seen": 18
+   "made": 33,
+   "seen": 33
   },
   "WRONG_RESULT": {
-   "made": 18,
-   "seen": 18
+   "made": 33,
+   "seen": 33
   },
   "SPILL": {
-   "made": 48,
-   "seen": 48
+   "made": 33,
+   "seen": 33
   },
   "WRONG_INDICATOR": {
-   "made": 12,
-   "seen": 12
+   "made": 22,
+   "seen": 22
   },
   "OVER_LINE": {
-   "made": 12,
-   "seen": 12
+   "made": 22,
+   "seen": 22
   },
   "UNDER_LINE": {
-   "made": 12,
-   "seen": 12
+   "made": 22,
+   "seen": 22
   }
  },
  "missed": []

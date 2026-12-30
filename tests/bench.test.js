@@ -1,24 +1,23 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Bench, GLASS, spillAngle } from '../shared/bench.js';
+import { Bench, GLASS, assess, spillAngle } from '../shared/bench.js';
 import { canBeFinished, play, Student } from '../shared/bot.js';
-import { checkLab, isKnownReaction, mixLab, needsTeacher } from '../shared/lab.js';
-import { KNOWN } from '../shared/known.js';
-import { pH } from '../shared/chem.js';
+import { checkLab } from '../shared/lab.js';
+import { LABS } from '../shared/labs.js';
 
 const TITRATION = { type: 'titration', analyte: { product: 'HCl', c: 0.1, mL: 20 }, titrant: { product: 'NaOH', c: 0.1 }, tolerance_mL: 0.2 };
 const DILUTION = { type: 'dilution', product: 'CuSO4', stock_c: 0.5, target_c: 0.05, final_mL: 100 };
 const codes = (report) => report.mistakes.map((m) => m.code);
 
 test('a full glass spills sooner than an almost empty one', () => {
-  const g = GLASS.cylinder;
+  const g = GLASS.small;
   assert.ok(spillAngle(g, 24) < spillAngle(g, 12) && spillAngle(g, 12) < spillAngle(g, 2));
   assert.ok(Math.abs(spillAngle(g, 12.5) - spillAngle(g, 12.4999)) < 0.01);
   assert.equal(spillAngle(g, 0), 180);
 });
 
 test('a careful student makes no mistake', () => {
-  for (const lab of [TITRATION, DILUTION, mixLab('copper-hydroxide')]) assert.deepEqual(codes(play(lab)), []);
+  for (const { id, lab } of LABS) assert.deepEqual([checkLab(lab), codes(play(lab)), canBeFinished(lab)], [[], [], true], id);
 });
 
 test('each mistake made on purpose is named', () => {
@@ -29,7 +28,6 @@ test('each mistake made on purpose is named', () => {
     [TITRATION, { spill_mL: 3 }, 'SPILL'], [TITRATION, { misread_mL: 0.15 }, 'MISREAD'], [TITRATION, { misread_mL: 0.5 }, 'MISREAD_SCALE'], [TITRATION, { found: 0.2 }, 'WRONG_RESULT'],
     [{ ...TITRATION, analyte: { product: 'CH3COOH', c: 0.1, mL: 20 } }, { wrongIndicator: true }, 'WRONG_INDICATOR'],
     [DILUTION, { extra_mL: 3 }, 'OVER_LINE'], [DILUTION, { missing_mL: 4 }, 'UNDER_LINE'], [DILUTION, { spill_mL: 3 }, 'SPILL'],
-    [mixLab('silver-chloride'), { wrongVolume_mL: 3 }, 'WRONG_VOLUME'], [mixLab('silver-chloride'), { direct: true }, 'NOT_MEASURED'],
   ];
   for (const [lab, plan, code] of cases) assert.ok(codes(play(lab, { plan })).includes(code), `${JSON.stringify(plan)} should give ${code}, got ${codes(play(lab, { plan }))}`);
 });
@@ -41,8 +39,23 @@ test('the calculated concentration is checked with the reading of the student', 
   assert.ok(codes(play(lab, { plan: { found: 0.2 } })).includes('WRONG_RESULT'));
 });
 
+test('a volume that the student wrote down is not a wrong volume', () => {
+  const { bench } = play(TITRATION, { plan: { wrongVolume_mL: -1 } });
+  assert.ok(codes(assess(bench)).includes('WRONG_VOLUME'));
+  assert.ok(!codes(assess(bench, { said: 19 })).includes('WRONG_VOLUME'));
+});
+
+test('the bench remembers what fell while a fast hand was closing the tap', () => {
+  const careful = play(TITRATION).result;
+  const fast = play(TITRATION, { plan: { fast: true, extra_mL: 1 } }).result;
+  assert.ok(careful.late_mL < 0.1, `careful: ${careful.late_mL}`);
+  assert.ok(fast.late_mL > careful.late_mL, `fast: ${fast.late_mL}`);
+  assert.ok(Math.abs(careful.turn_mL - careful.equivalence_mL) < 0.05);
+  assert.equal(play(TITRATION, { plan: { noIndicator: true } }).result.turn_mL, null);
+});
+
 test('no liquid appears or disappears', () => {
-  for (const [lab, plan] of [[TITRATION, { spill_mL: 3 }], [DILUTION, { extra_mL: 3 }], [mixLab('iron3-hydroxide'), {}]]) {
+  for (const [lab, plan] of [[TITRATION, { spill_mL: 3 }], [DILUTION, { extra_mL: 3 }]]) {
     const total = (bench) => [...bench.items.values()].reduce((s, i) => s + i.volume, 0) + bench.spilled;
     assert.ok(Math.abs(total(new Bench(lab)) - total(play(lab, { plan }).bench)) < 1e-6);
   }
@@ -145,33 +158,8 @@ test('labs that cannot be played are refused', () => {
   assert.ok(checkLab(null).length && checkLab({ type: 'explosion' }).length);
 });
 
-test('every known reaction is balanced, playable and finished by the robot', () => {
-  for (const { id } of KNOWN) {
-    const lab = mixLab(id);
-    assert.deepEqual(checkLab(lab), [], id);
-    assert.ok(isKnownReaction(lab) && !needsTeacher(lab), id);
-    assert.ok(canBeFinished(lab), id);
-  }
-});
-
-test('a lab of carbon dioxide really gives a gas', () => {
-  // With 1 mmol of HCl and 1 mmol of Na2CO3 the pH is 8.3: only HCO3- is made, and no bubble.
-  const poor = mixLab('carbon-dioxide', { cA: 0.1, cB: 0.1 });
-  assert.ok(pH({ HCl: 1, Na2CO3: 1 }, 20) > 8);
-  assert.ok(checkLab(poor).length);
-  assert.ok(checkLab(mixLab('carbon-dioxide', { cA: 0.1, cB: 0.05 })).length, 'the CO2 stays dissolved');
-  for (const a of [6, 8, 12, 15]) for (const b of [6, 8, 12, 15]) assert.deepEqual(checkLab(mixLab('carbon-dioxide', { a, b })), []);
-});
-
-test('a balanced reaction that no book confirms waits for the teacher', () => {
-  const lab = mixLab('copper-hydroxide');
-  lab.reaction = { reactants: [{ formula: 'Na^+', coef: 2 }, { formula: 'SO4^2-', coef: 1 }], products: [{ formula: 'Na2SO4', coef: 1 }] };
-  assert.deepEqual(checkLab(lab), []);
-  assert.ok(needsTeacher(lab));
-});
-
 test('a hand that slides by 2 cm still pours into the right glass', () => {
-  for (const [name, lab] of Object.entries({ TITRATION, DILUTION, MIX: mixLab('copper-hydroxide') })) {
+  for (const [name, lab] of Object.entries({ TITRATION, DILUTION })) {
     for (const slide of [-2, -1, 1, 2]) {
       const bench = new Bench(lab);
       const student = new Student(bench, { reaction: 0.2 });
@@ -183,4 +171,15 @@ test('a hand that slides by 2 cm still pours into the right glass', () => {
       assert.ok(bench.spilled < 0.5, `${name}, ${slide} cm: ${bench.spilled.toFixed(1)} mL spilled`);
     }
   }
+});
+
+test('a camera that answers late widens what is not charged to the student', () => {
+  const closing = (late) => {
+    const bench = new Bench(TITRATION);
+    if (late) bench.late = late;
+    const student = new Student(bench, { plan: { extra_mL: 1, fast: true } });
+    while (!student.done) bench.step(1 / 60, [student.next()]);
+    return bench.finish({}).result.late_mL;
+  };
+  assert.ok(closing(0.6) > 1.5 * closing(), `${closing(0.6)} and ${closing()}`);
 });

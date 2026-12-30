@@ -6,6 +6,7 @@ import { SIZE } from '../shared/packet.js';
 
 export const SEATS = 4;
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const newCode = () => Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
 const RESUME_MS = 120000;
 const IDLE_MS = 3 * 3600000;
 const POSES_PER_SECOND = 90;
@@ -18,9 +19,8 @@ export class Rooms {
   #rooms = new Map();
   #answered = new Map();
 
-  constructor({ lanAddress = null, memory = null } = {}) {
+  constructor({ lanAddress = null } = {}) {
     this.lanAddress = lanAddress;
-    this.memory = memory;
     this.stats = { poses: 0, dropped: 0, refused: 0 };
   }
 
@@ -28,45 +28,13 @@ export class Rooms {
     return this.#rooms.size;
   }
 
-  // What must survive a restart: the secrets and who has which hand. Never the connections.
-  #save(room) {
-    this.memory?.save({
-      code: room.code, owner: room.owner, secret: room.secret, closed: room.closed, used: room.used,
-      seats: [...room.seats.values()].map(({ number, id, resume }) => ({ number, id, resume })),
-    });
-  }
-
-  restore(saved, now = Date.now()) {
-    for (const { seats, ...room } of saved) {
-      if (now - room.used > IDLE_MS) this.memory?.forget(room.code);
-      else this.#rooms.set(room.code, { ...room, screen: null, seats: new Map(seats.map((s) => [s.number, { ...s, socket: null, left: now }])) });
-    }
-  }
-
   create() {
     let code;
-    do code = Array.from({ length: 6 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('');
+    do code = newCode();
     while (this.#rooms.has(code));
     const room = { code, owner: token(), secret: token(), screen: null, seats: new Map(), closed: false, used: Date.now() };
     this.#rooms.set(code, room);
-    this.#save(room);
     return { room: code, owner: room.owner, secret: room.secret };
-  }
-
-  owned(code, owner) {
-    const room = this.#rooms.get(code);
-    if (!room || !owner || room.owner !== owner) return null;
-    room.used = Date.now();
-    return room;
-  }
-
-  joined(code, secret) {
-    const room = this.#rooms.get(code);
-    return room && secret && room.secret === secret ? room : null;
-  }
-
-  show(room, draft) {
-    send(room.screen, { type: 'draft', draft });
   }
 
   // Called once per WebSocket. "here" is the address of this PC on the network of the caller.
@@ -131,7 +99,6 @@ export class Rooms {
       }
       seat = { number, id: token(), resume: token() };
       room.seats.set(number, seat);
-      this.#save(room);
     }
     seat.socket?.close(4002, 'opened elsewhere');
     Object.assign(seat, { socket, address, here, left: null });
@@ -164,13 +131,9 @@ export class Rooms {
     const target = room.seats.get(message.seat);
     if (message.type === 'signal' && target) send(target.socket, { type: 'signal', data: this.#reveal(message.data, room.screenAddress, target.here) });
     if (message.type === 'tell' && target) send(target.socket, { type: 'tell', data: message.data });
-    if (message.type === 'close') {
-      room.closed = Boolean(message.closed);
-      this.#save(room);
-    }
+    if (message.type === 'close') room.closed = Boolean(message.closed);
     if (message.type === 'remove' && target) {
       room.seats.delete(target.number);
-      this.#save(room);
       target.socket?.close(4003, 'removed by the teacher');
       send(room.screen, { type: 'left', seat: target.number, removed: true });
     }
@@ -218,14 +181,7 @@ export class Rooms {
   sweep(now = Date.now()) {
     for (const room of this.#rooms.values()) {
       this.#forget(room);
-      // A class that stays open all day must not look abandoned after a restart.
-      if (room.screen && now - room.used > IDLE_MS / 2) {
-        room.used = now;
-        this.#save(room);
-      }
-      if (room.screen || now - room.used <= IDLE_MS) continue;
-      this.#rooms.delete(room.code);
-      this.memory?.forget(room.code);
+      if (!room.screen && now - room.used > IDLE_MS) this.#rooms.delete(room.code);
     }
   }
 }

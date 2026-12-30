@@ -16,14 +16,13 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { Bench } from '../shared/bench.js';
 import { Student } from '../shared/bot.js';
 import { HandTracker, OneEuro, toBench, upFromAngles } from '../shared/gesture.js';
-import { firstLabs } from '../server/store.js';
+import { LABS as labs } from '../shared/labs.js';
 import { quantile, save } from './score.js';
 
 const WORKERS = 6;
 const CUTS = [2, 1, 0.5];
 const PLAYED = ['D', 'E', 'H', 'K'];
 const data = JSON.parse(readFileSync('measure/real-hands.json', 'utf8'));
-const labs = firstLabs();
 
 // Angles without their slow part: the average of a sliding window is removed.
 function fast(angle, cut) {
@@ -90,7 +89,7 @@ if (!isMainThread) {
   const spread = (list) => Math.sqrt(list.reduce((s, v) => s + v * v, 0) / list.length);
   const round = (v, n = 2) => Number(v.toFixed(n));
   const count = (plays) => {
-    // No interval here: the ten labs of one person look alike, so the plays are not independent.
+    // No interval here: the labs of one person look alike, so the plays are not independent.
     const codes = {};
     for (const p of plays) for (const c of p.codes) codes[c] = (codes[c] ?? 0) + 1;
     const good = plays.filter((p) => p.good).length;
@@ -129,7 +128,7 @@ if (!isMainThread) {
     for (const code of PLAYED) {
       const mine = all.filter((p) => p.cut === cut && p.code === code);
       const people = [...new Set(mine.map((p) => p.who))].map((who) => mine.filter((p) => p.who === who && p.good).length);
-      plays[cut][data.activities[code]] = { ...count(mine), people: people.length, peopleWithTenGoodLabs: people.filter((n) => n === labs.length).length, medianGoodLabs: quantile(people, 0.5) };
+      plays[cut][data.activities[code]] = { ...count(mine), people: people.length, peopleWithAllGoodLabs: people.filter((n) => n === labs.length).length, medianGoodLabs: quantile(people, 0.5) };
     }
   }
   console.log('control', control, 'imitated', imitated);

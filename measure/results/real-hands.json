@@ -3,47 +3,46 @@
  "source": "Weiss, G. (2019). WISDM Smartphone and Smartwatch Activity and Biometrics Dataset. https://doi.org/10.24432/C5HK59",
  "licence": "CC BY 4.0",
  "people": 51,
- "labs": 10,
+ "labs": 5,
  "control": {
-  "withoutMistake": "10/10 (100.0 %)",
+  "withoutMistake": "5/5 (100.0 %)",
   "codes": {}
  },
  "imitated": {
   "1": {
-   "withoutMistake": "30/30 (100.0 %)",
+   "withoutMistake": "15/15 (100.0 %)",
    "codes": {}
   },
   "2": {
-   "withoutMistake": "29/30 (96.7 %)",
+   "withoutMistake": "14/15 (93.3 %)",
    "codes": {
     "TOO_MUCH_INDICATOR": 1
    }
   },
   "3": {
-   "withoutMistake": "26/30 (86.7 %)",
+   "withoutMistake": "11/15 (73.3 %)",
    "codes": {
-    "PIPETTE_IN_BOTTLE": 2,
     "TOO_MUCH_INDICATOR": 3,
     "WRONG_VOLUME": 1,
     "SPILL": 1
    }
   },
   "4": {
-   "withoutMistake": "16/30 (53.3 %)",
+   "withoutMistake": "11/15 (73.3 %)",
    "codes": {
     "TOO_MUCH_INDICATOR": 3,
-    "WRONG_VOLUME": 16,
-    "SPILL": 6
+    "WRONG_VOLUME": 1,
+    "SPILL": 1
    }
   },
   "6": {
-   "withoutMistake": "3/30 (10.0 %)",
+   "withoutMistake": "6/15 (40.0 %)",
    "codes": {
-    "PIPETTE_IN_BOTTLE": 11,
-    "WRONG_VOLUME": 28,
-    "TOO_MUCH_INDICATOR": 3,
-    "SPILL": 8,
-    "FAST_NEAR_END": 1
+    "TOO_MUCH_INDICATOR": 6,
+    "FAST_NEAR_END": 2,
+    "WRONG_INDICATOR": 1,
+    "WRONG_VOLUME": 1,
+    "SPILL": 1
    }
   }
  },
@@ -148,221 +147,210 @@
  "plays": {
   "1": {
    "all": {
-    "withoutMistake": "1940/2010 (96.5 %)",
+    "withoutMistake": "975/1005 (97.0 %)",
     "codes": {
-     "NO_GOGGLES": 10,
-     "WRONG_INDICATOR": 6,
-     "TOO_MUCH_INDICATOR": 18,
-     "PIPETTE_IN_BOTTLE": 11,
-     "WRONG_VOLUME": 41,
-     "SPILL": 11,
-     "NOT_MEASURED": 4,
-     "FAST_NEAR_END": 1
+     "NO_GOGGLES": 3,
+     "PIPETTE_IN_BOTTLE": 3,
+     "WRONG_VOLUME": 7,
+     "SPILL": 2,
+     "TOO_MUCH_INDICATOR": 17,
+     "NOT_MEASURED": 1,
+     "NO_INDICATOR": 1,
+     "WRONG_INDICATOR": 2
     }
    },
    "sitting": {
-    "withoutMistake": "484/500 (96.8 %)",
+    "withoutMistake": "246/250 (98.4 %)",
     "codes": {
-     "NO_GOGGLES": 5,
-     "PIPETTE_IN_BOTTLE": 4,
-     "WRONG_VOLUME": 9,
-     "NOT_MEASURED": 2,
-     "SPILL": 2,
-     "FAST_NEAR_END": 1
+     "NO_GOGGLES": 1,
+     "PIPETTE_IN_BOTTLE": 1,
+     "WRONG_VOLUME": 2
     },
     "people": 50,
-    "peopleWithTenGoodLabs": 44,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 46,
+    "medianGoodLabs": 5
    },
    "standing": {
-    "withoutMistake": "480/500 (96.0 %)",
+    "withoutMistake": "240/250 (96.0 %)",
     "codes": {
-     "WRONG_INDICATOR": 1,
-     "TOO_MUCH_INDICATOR": 4,
-     "PIPETTE_IN_BOTTLE": 5,
-     "WRONG_VOLUME": 12,
-     "SPILL": 4,
      "NO_GOGGLES": 2,
+     "PIPETTE_IN_BOTTLE": 1,
+     "WRONG_VOLUME": 3,
+     "SPILL": 1,
+     "TOO_MUCH_INDICATOR": 4,
      "NOT_MEASURED": 1
     },
     "people": 50,
-    "peopleWithTenGoodLabs": 39,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 42,
+    "medianGoodLabs": 5
    },
    "eating soup": {
-    "withoutMistake": "479/500 (95.8 %)",
+    "withoutMistake": "240/250 (96.0 %)",
     "codes": {
-     "WRONG_VOLUME": 16,
-     "SPILL": 5,
-     "TOO_MUCH_INDICATOR": 7,
-     "WRONG_INDICATOR": 2,
-     "PIPETTE_IN_BOTTLE": 2
+     "TOO_MUCH_INDICATOR": 8,
+     "PIPETTE_IN_BOTTLE": 1,
+     "NO_INDICATOR": 1,
+     "SPILL": 1,
+     "WRONG_INDICATOR": 1,
+     "WRONG_VOLUME": 1
     },
     "people": 50,
-    "peopleWithTenGoodLabs": 42,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 42,
+    "medianGoodLabs": 5
    },
    "drinking from a cup": {
-    "withoutMistake": "497/510 (97.5 %)",
+    "withoutMistake": "249/255 (97.6 %)",
     "codes": {
-     "WRONG_INDICATOR": 3,
-     "TOO_MUCH_INDICATOR": 7,
-     "WRONG_VOLUME": 4,
-     "NO_GOGGLES": 3,
-     "NOT_MEASURED": 1
+     "TOO_MUCH_INDICATOR": 5,
+     "WRONG_INDICATOR": 1,
+     "WRONG_VOLUME": 1
     },
     "people": 51,
-    "peopleWithTenGoodLabs": 42,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 46,
+    "medianGoodLabs": 5
    }
   },
   "2": {
    "all": {
-    "withoutMistake": "2004/2010 (99.7 %)",
+    "withoutMistake": "1002/1005 (99.7 %)",
     "codes": {
-     "NO_GOGGLES": 1,
-     "NOT_MEASURED": 2,
-     "WRONG_VOLUME": 5,
+     "NO_INDICATOR": 1,
      "SPILL": 1,
-     "TOO_MUCH_INDICATOR": 2,
-     "PIPETTE_IN_BOTTLE": 1
+     "TOO_MUCH_INDICATOR": 2
     }
    },
    "sitting": {
-    "withoutMistake": "496/500 (99.2 %)",
+    "withoutMistake": "249/250 (99.6 %)",
     "codes": {
-     "NO_GOGGLES": 1,
-     "NOT_MEASURED": 2,
-     "WRONG_VOLUME": 5,
+     "NO_INDICATOR": 1,
      "SPILL": 1
     },
     "people": 50,
-    "peopleWithTenGoodLabs": 48,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 49,
+    "medianGoodLabs": 5
    },
    "standing": {
-    "withoutMistake": "498/500 (99.6 %)",
+    "withoutMistake": "248/250 (99.2 %)",
     "codes": {
-     "TOO_MUCH_INDICATOR": 2,
-     "PIPETTE_IN_BOTTLE": 1
+     "TOO_MUCH_INDICATOR": 2
     },
     "people": 50,
-    "peopleWithTenGoodLabs": 48,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 48,
+    "medianGoodLabs": 5
    },
    "eating soup": {
-    "withoutMistake": "500/500 (100.0 %)",
+    "withoutMistake": "250/250 (100.0 %)",
     "codes": {},
     "people": 50,
-    "peopleWithTenGoodLabs": 50,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 50,
+    "medianGoodLabs": 5
    },
    "drinking from a cup": {
-    "withoutMistake": "510/510 (100.0 %)",
+    "withoutMistake": "255/255 (100.0 %)",
     "codes": {},
     "people": 51,
-    "peopleWithTenGoodLabs": 51,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 51,
+    "medianGoodLabs": 5
    }
   },
   "0.5": {
    "all": {
-    "withoutMistake": "1557/2010 (77.5 %)",
+    "withoutMistake": "845/1005 (84.1 %)",
     "codes": {
-     "PIPETTE_IN_BOTTLE": 115,
-     "WRONG_VOLUME": 350,
-     "SPILL": 94,
-     "FAST_NEAR_END": 16,
-     "OVER_LINE": 15,
-     "UNDER_LINE": 9,
-     "NO_GOGGLES": 48,
-     "TOO_MUCH_INDICATOR": 65,
-     "WRONG_INDICATOR": 13,
-     "NOT_MEASURED": 30,
-     "NO_INDICATOR": 13,
+     "PIPETTE_IN_BOTTLE": 17,
+     "WRONG_VOLUME": 54,
+     "OVER_LINE": 8,
+     "TOO_MUCH_INDICATOR": 66,
+     "FAST_NEAR_END": 17,
+     "SPILL": 41,
+     "NOT_MEASURED": 6,
+     "NO_GOGGLES": 26,
+     "WRONG_INDICATOR": 20,
+     "NO_INDICATOR": 10,
      "STOPPED_EARLY": 6,
+     "UNDER_LINE": 8,
      "OVERSHOOT": 1,
      "INDICATOR_LATE": 1
     }
    },
    "sitting": {
-    "withoutMistake": "442/500 (88.4 %)",
+    "withoutMistake": "231/250 (92.4 %)",
     "codes": {
-     "PIPETTE_IN_BOTTLE": 15,
-     "NO_INDICATOR": 4,
-     "SPILL": 15,
-     "NO_GOGGLES": 7,
-     "WRONG_VOLUME": 46,
-     "NOT_MEASURED": 6,
-     "FAST_NEAR_END": 3,
-     "OVER_LINE": 2,
-     "UNDER_LINE": 2,
-     "TOO_MUCH_INDICATOR": 3,
+     "PIPETTE_IN_BOTTLE": 4,
+     "WRONG_VOLUME": 7,
+     "TOO_MUCH_INDICATOR": 6,
+     "NOT_MEASURED": 3,
+     "NO_INDICATOR": 5,
+     "FAST_NEAR_END": 4,
+     "SPILL": 4,
+     "WRONG_INDICATOR": 2,
+     "NO_GOGGLES": 3,
+     "OVER_LINE": 1,
      "STOPPED_EARLY": 1
     },
     "people": 50,
-    "peopleWithTenGoodLabs": 34,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 39,
+    "medianGoodLabs": 5
    },
    "standing": {
-    "withoutMistake": "417/500 (83.4 %)",
+    "withoutMistake": "210/250 (84.0 %)",
     "codes": {
-     "PIPETTE_IN_BOTTLE": 16,
-     "WRONG_VOLUME": 63,
-     "SPILL": 20,
-     "FAST_NEAR_END": 7,
+     "PIPETTE_IN_BOTTLE": 5,
+     "WRONG_VOLUME": 14,
      "OVER_LINE": 3,
+     "TOO_MUCH_INDICATOR": 10,
+     "FAST_NEAR_END": 7,
+     "SPILL": 8,
+     "NOT_MEASURED": 2,
+     "WRONG_INDICATOR": 3,
+     "NO_GOGGLES": 7,
      "UNDER_LINE": 2,
-     "TOO_MUCH_INDICATOR": 5,
-     "NOT_MEASURED": 4,
-     "NO_GOGGLES": 8,
-     "NO_INDICATOR": 2,
+     "NO_INDICATOR": 1,
      "OVERSHOOT": 1,
      "STOPPED_EARLY": 1
     },
     "people": 50,
-    "peopleWithTenGoodLabs": 26,
-    "medianGoodLabs": 10
+    "peopleWithAllGoodLabs": 32,
+    "medianGoodLabs": 5
    },
    "eating soup": {
-    "withoutMistake": "336/500 (67.2 %)",
+    "withoutMistake": "193/250 (77.2 %)",
     "codes": {
-     "NO_GOGGLES": 20,
-     "OVER_LINE": 8,
-     "WRONG_VOLUME": 118,
-     "SPILL": 32,
-     "TOO_MUCH_INDICATOR": 35,
-     "PIPETTE_IN_BOTTLE": 42,
-     "WRONG_INDICATOR": 7,
-     "NO_INDICATOR": 3,
-     "STOPPED_EARLY": 4,
-     "UNDER_LINE": 4,
-     "NOT_MEASURED": 5,
-     "FAST_NEAR_END": 3
+     "NO_GOGGLES": 11,
+     "WRONG_INDICATOR": 11,
+     "TOO_MUCH_INDICATOR": 30,
+     "WRONG_VOLUME": 17,
+     "SPILL": 15,
+     "STOPPED_EARLY": 3,
+     "PIPETTE_IN_BOTTLE": 4,
+     "NO_INDICATOR": 2,
+     "UNDER_LINE": 3,
+     "NOT_MEASURED": 1,
+     "FAST_NEAR_END": 6,
+     "OVER_LINE": 2
     },
     "people": 50,
-    "peopleWithTenGoodLabs": 10,
-    "medianGoodLabs": 8
+    "peopleWithAllGoodLabs": 23,
+    "medianGoodLabs": 4
    },
    "drinking from a cup": {
-    "withoutMistake": "362/510 (71.0 %)",
+    "withoutMistake": "211/255 (82.7 %)",
     "codes": {
-     "WRONG_INDICATOR": 6,
-     "TOO_MUCH_INDICATOR": 22,
-     "WRONG_VOLUME": 123,
-     "PIPETTE_IN_BOTTLE": 42,
-     "SPILL": 27,
-     "NOT_MEASURED": 15,
-     "NO_GOGGLES": 13,
-     "NO_INDICATOR": 4,
-     "FAST_NEAR_END": 3,
-     "UNDER_LINE": 1,
+     "TOO_MUCH_INDICATOR": 20,
+     "WRONG_VOLUME": 16,
+     "SPILL": 14,
+     "WRONG_INDICATOR": 4,
+     "PIPETTE_IN_BOTTLE": 4,
+     "NO_GOGGLES": 5,
      "OVER_LINE": 2,
-     "INDICATOR_LATE": 1
+     "NO_INDICATOR": 2,
+     "UNDER_LINE": 3,
+     "INDICATOR_LATE": 1,
+     "STOPPED_EARLY": 1
     },
     "people": 51,
-    "peopleWithTenGoodLabs": 13,
-    "medianGoodLabs": 8
+    "peopleWithAllGoodLabs": 26,
+    "medianGoodLabs": 5
    }
   }
  }

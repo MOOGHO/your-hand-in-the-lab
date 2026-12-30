@@ -1,4 +1,4 @@
-// Prepared sentences. They are always shown first; the AI may only add a reason after them.
+// Prepared sentences, in the languages of the classroom.
 // {name} is replaced by a fact computed by the engine.
 
 export const LANGUAGES = { en: 'English', fr: 'Français', ar: 'العربية' };
@@ -95,7 +95,7 @@ export const REASONS = {
   NO_GOGGLES: { en: 'A splash can hurt your eyes in a second.', fr: 'Une projection peut blesser tes yeux en une seconde.', ar: 'قد تؤذي قطرة متطايرة عينيك في لحظة.' },
   NOT_MEASURED: { en: 'If you do not know the volume, you cannot calculate the concentration.', fr: 'Sans connaître le volume, tu ne peux pas calculer la concentration.', ar: 'إذا لم تعرف الحجم فلن تستطيع حساب التركيز.' },
   PIPETTE_IN_BOTTLE: { en: 'What is on the pipette would pollute the whole bottle.', fr: 'Ce qui se trouve sur la pipette polluerait tout le flacon.', ar: 'ما يوجد على الماصة قد يلوث القارورة كلها.' },
-  WRONG_VOLUME: { en: 'The calculation uses the volume of the sheet, so the result will be wrong.', fr: 'Le calcul utilise le volume de la fiche, donc le résultat sera faux.', ar: 'الحساب يعتمد على الحجم المكتوب في الورقة، لذلك ستكون النتيجة خاطئة.' },
+  WRONG_VOLUME: { en: 'The calculation uses the volume that you wrote, so the result will be wrong.', fr: 'Le calcul utilise le volume que tu as noté, donc le résultat sera faux.', ar: 'الحساب يعتمد على الحجم الذي سجلته، لذلك ستكون النتيجة خاطئة.' },
   NO_INDICATOR: { en: 'The solution stays clear while its pH changes suddenly.', fr: 'La solution reste incolore alors que le pH change brusquement.', ar: 'يبقى المحلول عديم اللون بينما يتغير pH فجأة.' },
   WRONG_INDICATOR: { en: 'Its colour range must fall inside the sudden pH change.', fr: 'Sa zone de virage doit se trouver dans le saut de pH.', ar: 'يجب أن يقع مجال تغير لونه داخل قفزة pH.' },
   INDICATOR_LATE: { en: 'The colour change could already be behind you.', fr: 'Le changement de couleur est peut-être déjà passé.', ar: 'ربما حدث تغير اللون من قبل.' },

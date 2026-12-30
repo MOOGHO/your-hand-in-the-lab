@@ -52,12 +52,19 @@ const PITCH_RANGE = 20 * D;
 
 // Nobody turns the wrist exactly around the aiming line, so turning also moves the aim, by up to 6 cm.
 // While an object is held, the position leaves the aim from 6 degrees of roll, and is anchored from 18 degrees.
+// "leash": the anchored point never stays farther than this from the hand, in shares of half the bench.
 export class Anchor {
   #point = null;
+
+  constructor(leash = Infinity) {
+    this.leash = leash;
+  }
 
   at({ x, y }, degrees, holding) {
     const turn = holding ? Math.max(0, Math.min(1, (Math.abs(degrees) - 6) / 12)) : 0;
     if (!this.#point || turn === 0) this.#point = { x, y };
+    const near = (from, to) => Math.max(to - this.leash, Math.min(to + this.leash, from));
+    this.#point = { x: near(this.#point.x, x), y: near(this.#point.y, y) };
     return { x: x + (this.#point.x - x) * turn, y: y + (this.#point.y - y) * turn };
   }
 }

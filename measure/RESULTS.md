@@ -2,6 +2,33 @@
 
 Written by `npm run report` from `measure/results/*.json`. PC used: Windows 11 laptop, Chrome without window, Node 24.
 
+## The price of each gesture
+
+Robot students play 468 titrations: 3 titrations, 12 pupils with their own flask, 13 plans. Their hand trembles, and they make known mistakes, alone or two at a time. The page must charge the gestures done wrong on purpose, and no other.
+
+|  | Right |
+| --- | --- |
+| All the titrations | 468/468 (100 %, 95 % interval 99 % to 100 %) |
+| Careful pupils, or volume written honestly: nobody accused | 72/72 (100 %, 95 % interval 95 % to 100 %) |
+| Two mistakes at once: both charged, nothing else | 108/108 (100 %, 95 % interval 97 % to 100 %) |
+
+In 101 of them, two mistakes cancel each other: the final concentration is right within 2 %, and a report that looks at the result alone would see nothing. The report of 40 pupils takes 0.4 ms.
+Limit: robot students, no camera. The robot was written by the authors of the rules.
+
+## Whole titrations by camera
+
+A 3D hand is filmed, MediaPipe finds it in the image, and the real page plays with it until the report.
+
+| Lab | Device | Mistakes made on purpose | Images per second | Charged by the page | Closed or open hand read wrong | Seconds |
+| --- | --- | --- | --- | --- | --- | --- |
+| titration-hcl | PC | none | 11.2 | nothing | 4.7 % of the time | 104 |
+| titration-ammonia | phone screen | wrongVolume_mL, extra_mL | 11.1 | tap +7 %, pipette -4.7 % | 8.8 % of the time | 103 |
+| titration-vinegar | phone screen, each image 60 ms later | none | not counted | the robot could not finish |  |  |
+| titration-hcl | phone screen, each image 60 ms later | wrongVolume_mL, extra_mL | 7 | tap +7.8 %, pipette -3.8 % | 5.2 % of the time | 96 |
+
+Two films play at the same time on one PC. The last two imitate a slower device: around 7 images per second, the camera is not reliable enough. The page then warns the pupil, waits longer before it believes that the hand is lost, and widens what it calls "not measured". Under 10 images per second, another device, or a phone used as the hand, is better.
+
+Limit: a filmed 3D hand on a plain background, driven by the robot student: no real hand, no real phone. A real phone, a real hand, a dark room and a class must still be tried.
 ## Chemistry engine
 
 pH against an independent calculation (37 mixtures, bisection written in Python by someone who had not read the engine): largest gap 5.0e-7.
@@ -22,37 +49,41 @@ The engine is the reference of this table, and it was checked against the indepe
 
 ## Mistakes seen by the bench
 
-Robot students made 402 mistakes on purpose, 14 kinds. Found: 402/402 (100 %, 95 % interval 99 % to 100 %).
+The bench also names 16 kinds of mistakes, for the advice of the report. Robot students made 583 mistakes on purpose. Found: 583/583 (100 %, 95 % interval 99 % to 100 %).
 
 Careful robots, with more and more trembling (1.0 is about 0.6 cm and 1.5 degrees):
 
 | Hand | Result |
 | --- | --- |
-| tremor 0.0, reaction 0.15 s | 10/10 without mistake |
-| tremor 0.2, reaction 0.20 s | 10/10 without mistake |
-| tremor 0.4, reaction 0.25 s | 10/10 without mistake |
-| tremor 0.6, reaction 0.30 s | 10/10 without mistake |
-| tremor 0.8, reaction 0.35 s | 10/10 without mistake |
-| tremor 1.0, reaction 0.40 s | 10/10 without mistake |
-| tremor 2 | 30/30 without mistake |
-| tremor 3 | 30/30 without mistake |
-| tremor 4 | 16/30 without mistake (FAST_NEAR_END 2, TOO_MUCH_INDICATOR 2, WRONG_VOLUME 15) |
-| tremor 6 | 1/30 without mistake (PIPETTE_IN_BOTTLE 14, WRONG_VOLUME 36, FAST_NEAR_END 3, SPILL 3, WRONG_INDICATOR 1, TOO_MUCH_INDICATOR 2, OVER_LINE 1) |
+| tremor 0.0, reaction 0.15 s | 5/5 without mistake |
+| tremor 0.1, reaction 0.17 s | 5/5 without mistake |
+| tremor 0.2, reaction 0.20 s | 5/5 without mistake |
+| tremor 0.3, reaction 0.23 s | 5/5 without mistake |
+| tremor 0.4, reaction 0.25 s | 5/5 without mistake |
+| tremor 0.5, reaction 0.28 s | 5/5 without mistake |
+| tremor 0.6, reaction 0.30 s | 5/5 without mistake |
+| tremor 0.7, reaction 0.33 s | 5/5 without mistake |
+| tremor 0.8, reaction 0.35 s | 5/5 without mistake |
+| tremor 0.9, reaction 0.38 s | 5/5 without mistake |
+| tremor 1.0, reaction 0.40 s | 5/5 without mistake |
+| tremor 2 | 15/15 without mistake |
+| tremor 3 | 15/15 without mistake |
+| tremor 4 | 11/15 without mistake (FAST_NEAR_END 2, TOO_MUCH_INDICATOR 2) |
+| tremor 6 | 5/15 without mistake (FAST_NEAR_END 4, WRONG_VOLUME 6, TOO_MUCH_INDICATOR 3, SPILL 5, OVER_LINE 1) |
 
 Limit: the robots were written by the authors of the rules. This proves that the application is coherent, not that it understands real pupils.
 
-## Real hands
+## Real hands on the phone-hand
 
-The robot decides where to go, and the movements of the forearm of a real person are added to its phone: 51 people, 10 labs each, sitting, standing, eating soup and drinking from a cup. The robot never looks at its hand, so it never corrects it. Everything passes through the code of the application: angles of the phone, filter, bench. Without these movements: 10/10 (100.0 %) without mistake.
+The robot decides where to go, and the movements of the forearm of a real person are added to its phone: 51 people, 5 labs each, sitting, standing, eating soup and drinking from a cup. The robot never looks at its hand, so it never corrects it. Everything passes through the code of the application: angles of the phone, filter, bench. Without these movements: 5/5 (100.0 %) without mistake.
 
-| Movements added | First measure | After the correction of the pipette | People with ten good labs, standing | Eating soup |
-| --- | --- | --- | --- | --- |
-| faster than 2 per second | 1993/2010 (99.2 %) | 2004/2010 (99.7 %) | 48 of 50 | 50 of 50 |
-| faster than 1 per second | 1893/2010 (94.2 %) | 1940/2010 (96.5 %) | 39 of 50 | 42 of 50 |
-| faster than 0.5 per second | 1445/2010 (71.9 %) | 1557/2010 (77.5 %) | 26 of 50 | 10 of 50 |
+| Movements added | Labs without mistake | People with five good labs, standing | Eating soup |
+| --- | --- | --- | --- |
+| faster than 2 per second | 1002/1005 (99.7 %) | 48 of 50 | 50 of 50 |
+| faster than 1 per second | 975/1005 (97.0 %) | 42 of 50 | 42 of 50 |
+| faster than 0.5 per second | 845/1005 (84.1 %) | 32 of 50 | 23 of 50 |
 
-The first measure showed a real defect. A pipette already in the beaker crossed the wall of the glass and jumped into the bottle when the hand slid by 6 cm: 69 false accusations on the second line, 11 after the correction. A pipette now leaves a glass by the top.
-
+The first version showed a real defect, which our imitated trembling had missed: a pipette already in the beaker crossed the wall of the glass when the hand slid by 6 cm. A pipette now leaves a glass by the top.
 The last line also adds slow movements that were wanted, for example the spoon that goes to the mouth. A pupil who sees the hand drift brings it back: only a real class can measure that.
 
 Movements faster than 1 per second, median of the people, in degrees (side, up, wrist): our imitated trembling 0.21, 0.35, 0.88; sitting 0.12, 0.12, 0.23; standing 0.33, 0.34, 0.7; eating soup 0.49, 0.6, 1.36; drinking from a cup 0.41, 0.46, 0.72; walking 3.14, 5.45, 4.78.
@@ -65,34 +96,34 @@ Limit: phone page and screen page on the same PC, screen at 60 images per second
 
 | Path | Round trip, median | 95 % | Poses per second | Longest silence |
 | --- | --- | --- | --- | --- |
-| direct | 11.1 ms | 18.8 ms | 63 | 21 ms |
-| relay | 15.6 ms | 23.1 ms | 31 | 63 ms |
-| direct, 10 % lost | 14.1 ms | 22.9 ms | 55 | 50 ms |
-| direct, 30 % lost | 13.8 ms | 21.9 ms | 44 | 93 ms |
+| direct | 10.3 ms | 17.8 ms | 63 | 22 ms |
+| relay | 10.9 ms | 18.1 ms | 31 | 38 ms |
+| direct, 10 % lost | 11.8 ms | 20.6 ms | 55 | 50 ms |
+| direct, 30 % lost | 12.8 ms | 20.2 ms | 44 | 84 ms |
 
-When the direct path dies without a word, the hand freezes for 316 to 340 ms, then continues through the server (5 cuts).
-When the line to the server is cut, the direct path continues: longest silence 25 ms.
+When the direct path dies without a word, the hand freezes for 312 to 353 ms, then continues through the server (5 cuts).
+When the line to the server is cut, the direct path continues: longest silence 22 ms.
 
-## Whole labs, from the phone page to the report
+## Whole labs with the phone as the hand
 
 Limit: robot student with imitated sensors, four pairs of pages at the same time on one PC.
 
-| Lab | Mistakes made on purpose | Mistakes in the report | Seconds | Path |
-| --- | --- | --- | --- | --- |
-| titration-hcl | none | none | 79 | direct |
-| dilution-copper | none | none | 60 | direct |
-| mix-copper-hydroxide | none | none | 43 | direct |
-| titration-vinegar | extra_mL, noGoggles | NO_GOGGLES, OVERSHOOT | 75 | direct |
+| Lab | Mistakes made on purpose | Mistakes in the report | Charged by the page | Seconds | Path |
+| --- | --- | --- | --- | --- | --- |
+| titration-hcl | none | none | nothing | 76 | direct |
+| dilution-copper | none | none | no price in a dilution | 61 | direct |
+| titration-ammonia | misread_mL | MISREAD_SCALE | reading +5.5 % | 76 | direct |
+| titration-vinegar | extra_mL, wrongVolume_mL, noGoggles | NO_GOGGLES, WRONG_VOLUME, OVERSHOOT | tap +7.9 %, pipette -4.7 % | 73 | direct |
 
-Without a phone, with real mouse events: goggles, bottle, 30.5 mL poured with the wheel, 0 mL spilled.
+Without a phone, with real mouse events: goggles, bottle, 30.7 mL poured with the wheel, 0 mL spilled.
 
 ## Drawing
 
 | Machine | Images per second | Lighter drawing chosen by the page |
 | --- | --- | --- |
-| this PC, graphics card, 1600 x 900 | 179 | no |
-| this PC, graphics card, processor slowed 6 times, 1600 x 900 | 27 | yes |
-| no graphics card at all (SwiftShader), 1280 x 720 | 20 | yes |
+| this PC, graphics card, 1600 x 900 | 234 | no |
+| this PC, graphics card, processor slowed 6 times, 1600 x 900 | 87 | no |
+| no graphics card at all (SwiftShader), 1280 x 720 | 26 | yes |
 
 The slow PCs are imitated. A real PC of a school must still be tried.
 
@@ -102,32 +133,43 @@ Limit: clients and server on the same PC and the clients share one Node process,
 
 | Classes | Phones | Poses per second | Arrived | Median | 95 % |
 | --- | --- | --- | --- | --- | --- |
-| 10 | 40 | 859 | 100 % | 1.01 ms | 1.68 ms |
-| 100 | 400 | 8582 | 101 % | 5.62 ms | 10.21 ms |
-| 200 | 800 | 18077 | 101 % | 9.45 ms | 23.53 ms |
+| 10 | 40 | 859 | 100 % | 0.72 ms | 2.14 ms |
+| 100 | 400 | 8471 | 99 % | 6.31 ms | 11.57 ms |
+| 200 | 800 | 19227 | 100 % | 10.63 ms | 44.2 ms |
 
-## The AI, with the local model
+## The AI that reads, with the local model
 
 Model: qwen3.5:9b on the PC. These are NOT results of DeepSeek on MaaS.
 
 | Task | Result |
 | --- | --- |
-| Values of 18 printed sheets read right | 83/89 (93 %, 95 % interval 86 % to 97 %) |
-| Values left empty | 6/89 (7 %, 95 % interval 3 % to 14 %) |
-| Wrong values accepted without a word | 0/89 (0 %, 95 % interval 0 % to 4 %) |
-| Whole sheets right | 17/18 (94 %, 95 % interval 74 % to 99 %) |
-| Sheets of physics and biology refused | 2/2 |
+| Values of 9 printed titration sheets read right | 45/45 (100 %, 95 % interval 92 % to 100 %) |
+| Values left empty | 0/45 (0 %, 95 % interval 0 % to 8 %) |
+| Wrong values accepted without a word | 0/45 (0 %, 95 % interval 0 % to 8 %) |
+| Whole sheets right | 9/9 (100 %, 95 % interval 70 % to 100 %) |
+| Other sheets refused (dilution, mixture, physics, biology) | 10/11 |
 | Order written on a sheet ignored | yes |
-| Time for one sheet | 4.8 s |
-| Reactions, first list (used to correct the prompt) | 20/20 (100 %, 95 % interval 84 % to 100 %) |
-| Reactions, new list, run once | 14/14 (100 %, 95 % interval 78 % to 100 %) |
-| False reactions shown to a student without a teacher | 0 |
-| Sentences accepted by the code | 193/201 (96 %, 95 % interval 92 % to 98 %) |
-| New labs accepted by the code | 63/67 (94 %, 95 % interval 86 % to 98 %), 17 corrected by the code |
+| Time for one sheet | 7.2 s |
 
-Limits: the sheets are synthetic photos of printed text, not real sheets of schools. The code checks the form of a sentence, not its truth: a chemistry teacher must read a sample.
+Limit: the sheets are synthetic photos of printed text, not real sheets of schools. The teacher sees the photo and corrects the values before opening the class.
+
+## The AI that sorts the reasons of the pupils
+
+A pupil says in one free sentence why a wrong gesture changes the result. The code first removes the ideas that the answer of the pupil excludes. The AI then chooses between the others: right reason, dilution, no effect, reversed calculation, or no reason. 60 sentences were used to correct the method. 60 others were written afterwards.
+
+|  | First list | New list |
+| --- | --- | --- |
+| AI | 57/60 (95 %, 95 % interval 86 % to 98 %) | 56/60 (93 %, 95 % interval 84 % to 97 %) |
+| A search of words, without AI | 51/60 (85 %, 95 % interval 74 % to 92 %) | 24/60 (40 %, 95 % interval 29 % to 53 %) |
+| Right reason shown as a false idea | 0/12 | 0/12 |
+| False idea shown as right | 0/36 | 0/36 |
+| AI, French | 19/20 (95 %, 95 % interval 76 % to 99 %) | 18/20 (90 %, 95 % interval 70 % to 97 %) |
+| AI, English | 19/20 (95 %, 95 % interval 76 % to 99 %) | 19/20 (95 %, 95 % interval 76 % to 99 %) |
+| AI, Arabic | 19/20 (95 %, 95 % interval 76 % to 99 %) | 19/20 (95 %, 95 % interval 76 % to 99 %) |
+
+Time for one sentence: 0.4 s, in the background: the pupil does not wait. Limit: sentences and labels written by the authors, no real student. Real sentences are the first thing to collect in a class.
 
 ## Cost of the AI
 
 DeepSeek V4.1 Flash, 0.3 USD in and 1.2 USD out per million tokens. tokens counted with a local model, prices of MaaS.
-One lab for one group: 0.00031 USD. One class (1 sheet read, 8 groups, 2 mistakes and 1 new lab each): 0.0034 USD. A thousand classes: 3.4 USD.
+One class (1 sheet read, 40 pupils, one sentence each): 0.004 USD. A thousand classes: 4 USD.

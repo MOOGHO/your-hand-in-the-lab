@@ -18,10 +18,9 @@ export class Lens {
     const held = [...bench.hands.values()].map((h) => h.holds && bench.items.get(h.holds)).filter(Boolean);
     const target = bench.streams[0]?.to && bench.items.get(bench.streams[0].to);
     if (held.some((i) => i.kind === 'pipette')) return bench.items.get('pipette');
-    if (target?.kind === 'cylinder') return target;
     if (target?.kind === 'volumetric' || held.some((i) => i.kind === 'wash')) return bench.items.get('volumetric');
     if (held.some((i) => i.kind === 'tap') || bench.added() > 0) return bench.items.get('burette');
-    return held.find((i) => i.kind === 'cylinder') ?? null;
+    return null;
   }
 
   draw(bench) {
@@ -30,7 +29,7 @@ export class Lens {
     if (!item) return null;
     const { g, canvas } = this;
     const { width: w, height: h } = canvas;
-    const range = { burette: 2.6, pipette: 3.2, cylinder: 7, volumetric: 6 }[item.kind];
+    const range = { burette: 2.6, pipette: 3.2, volumetric: 6 }[item.kind];
     const scale = h / range;
     const down = item.kind === 'burette';
     const volume = item.volume;
@@ -88,9 +87,8 @@ export class Lens {
     };
     if (item.kind === 'burette') {
       for (let i = Math.max(0, Math.floor((reading - 2) * 10)); i <= Math.min(250, (reading + 2) * 10); i++) line(i / 10, i % 10 === 0 ? 62 : i % 5 === 0 ? 44 : 28, i % 10 === 0 ? String(i / 10) : null);
-    } else if (item.kind === 'cylinder') {
-      for (let i = Math.max(0, Math.floor((reading - 5) * 2)); i <= Math.min(50, (reading + 5) * 2); i++) line(i / 2, i % 2 === 0 ? 50 : 26, i % 4 === 0 ? String(i / 2) : null);
     } else {
+      if (item.kind === 'pipette') for (let i = Math.max(0, Math.floor((reading - 2) * 5)); i <= Math.min(125, (reading + 2) * 5); i++) line(i / 5, i % 5 === 0 ? 50 : 28, i % 5 === 0 && i / 5 !== item.mark ? String(i / 5) : null);
       const mark = item.kind === 'pipette' ? item.mark : bench.lab.final_mL;
       const y = yOf(mark);
       const near = Math.max(16, Math.min(h - 16, y));

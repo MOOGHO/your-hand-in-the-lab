@@ -22,10 +22,3 @@ button[aria-pressed="true"] { background: var(--ink); color: var(--ground); bord
 footer { display: grid; grid-template-columns: 1fr 1.2fr 1.2fr; gap: 10px; padding: 0 12px; }
 footer button { font-size: .95rem; line-height: 1.15; }
 #line { margin: 6px 14px; font-size: .8rem; color: #a9bcc4; min-height: 1.4em; }
-#photo { position: fixed; right: 12px; top: calc(12px + env(safe-area-inset-top)); background: var(--ground); padding: .6em .9em; border-radius: 6px; font-size: .9rem; }
-#photo input { position: absolute; inset: 0; opacity: 0; width: 100%; }
-dialog { background: var(--ink); color: var(--ground); border: 0; border-radius: 10px; padding: 1.4rem; width: min(90vw, 24rem); }
-dialog::backdrop { background: rgb(10 18 22 / .8); }
-dialog input { width: 100%; font-size: 2rem; padding: .3em; margin: .6em 0; border: 2px solid #4d646e; border-radius: 6px; user-select: text; -webkit-user-select: text; }
-dialog div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-#ask-yes { background: var(--ground); color: var(--ink); }

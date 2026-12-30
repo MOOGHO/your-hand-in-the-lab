@@ -8,6 +8,10 @@ export class Camera extends EventTarget {
   // "pose" and "at" are read by the bench like those of a phone.
   hand = { seat: 5, id: 'camera', pose: null, at: 0 };
   times = [];
+  // Images per second, and how long the hand of the screen can be late, in seconds.
+  rate = null;
+  late = 0.3;
+  #came = [];
 
   constructor(video, canvas) {
     super();
@@ -44,6 +48,7 @@ export class Camera extends EventTarget {
     this.video.srcObject = null;
     this.stream = null;
     this.hand.pose = null;
+    this.#came = [];
   }
 
   setAgain() {
@@ -75,6 +80,11 @@ export class Camera extends EventTarget {
     const { model, hand } = this;
     const { step } = model;
     this.seen = Boolean(points);
+    this.#came = [...this.#came, performance.now()].slice(-20);
+    if (this.#came.length === 20) {
+      this.rate = 19000 / (this.#came[19] - this.#came[0]);
+      this.late = Math.max(0.3, 4 / this.rate);
+    }
     this.times.push(ms);
     if (this.times.length > 200) this.times.shift();
     const state = model.see(points ?? null, this.aspect, performance.now());

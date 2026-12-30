@@ -1,8 +1,16 @@
 # Your Hand in the Lab
 
-A chemistry bench on the classroom screen. The phone is the student's hand: raise the phone and the hand rises, press and it holds the glass, turn the wrist and it pours. The reaction happens live, and the lab says what went wrong and why.
+A pupil does a titration with their bare hand, in front of the camera of a phone or a PC. **The teacher then sees how much each gesture has distorted the result of each pupil, even when two mistakes hide each other.**
 
-![The phone page and the classroom screen at the same moment: the pupil pours without goggles and the screen says it](docs/images/phone-and-screen.png)
+![A pupil page during a titration: the hand found by the camera holds a glass on the bench](docs/images/camera-pc.png)
+
+## Why
+
+A written report shows one number. A pupil who took 1 mL too little and poured 0.8 mL too much finds almost the right concentration, and gets a good mark with two wrong gestures. With 40 pupils, nobody can watch every hand.
+
+Here the bench knows every volume. So it can say: *pipette -5 %, tap +5 %, result almost right*. It gives five prices: volume taken, indicator, tap, reading, calculation.
+
+![The page of a pupil with two mistakes that cancel each other](docs/images/student-report.png)
 
 ## Try it in two minutes
 
@@ -13,73 +21,81 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:8080/screen/`, then either:
+**Alone.** Open `http://localhost:8080/screen/`, choose to practise alone, then use your hand in front of the camera, or the mouse: move to aim, click to hold or let go, wheel to pour.
 
-- press **Watch the robot student**: it plays the lab and makes one mistake on purpose;
-- press **No phone? Use the mouse**: move to aim, click to hold or let go, wheel to pour;
-- scan the QR code with an Android phone on the same Wi-Fi. The phone shows a certificate warning, because the PC made its own certificate: accept it. If the page does not open, press the button under the QR code to try another address of the PC, and allow Node.js in the firewall.
+**With a class.** Open `http://localhost:8080/teacher/`. The PIN is shown in the window where the server started. Choose a titration, open the class, and give the code. Each pupil opens `/screen/`, types the code and a number, and receives their own flask: copying the neighbour does not help.
 
-Without a key, the AI answers come from a file of recorded answers, and the screen says so.
+**With real phones on the same Wi-Fi.** The camera needs HTTPS. The PC makes its own certificate, so the phone shows a warning: accept it, and allow Node.js in the firewall. A server online has a normal certificate.
 
-## What it does
+Without a key, the reading of the example sheets comes from recorded answers, the page says so, and the sentences of the pupils are shown without being sorted.
 
-- **Ten labs to start**: three titrations, two dilutions, five reactions in a beaker. Up to four phones on one bench.
-- **It sees 15 mistakes**: no goggles, pipette in the bottle, wrong indicator, end point passed, burette misread, liquid spilled and so on. The student reads the burette alone: the screen never gives the volume.
-- **A photo of a paper sheet becomes a lab.** The AI copies what is printed. The code converts the units. The teacher compares both columns, corrects, and accepts with a PIN.
-- **Two products to mix.** The AI names the reaction, the code balances it and computes it. If it is not in the school list, a teacher must accept it.
-- **The next lab is made from the last mistakes.** A robot must be able to finish it before a student sees it.
-- English, French and Arabic.
+## One line, from the hand to the next exercise
 
-## How it works
+1. **The teacher opens a class**, by hand or with a photo of the paper sheet.
+2. **The pupil does the titration** with the hand. The screen never gives the volume: the pupil reads the burette.
+3. **Three numbers are asked**: volume taken, volume read, concentration found. Then the page states one mistake as a fact ("0.8 mL too much") and asks: does it make the result too high, too low, or the same? Why?
+4. **The teacher sees one page**: the gesture that most pupils got wrong, the least understood notion, one line per pupil, and an exercise sheet made from the mistakes of this class, ready to print.
+5. **A second titration**, with another flask, shows who has progressed.
 
-![The phone speaks directly to the screen with WebRTC, or through the server when the network blocks it. The server runs on Huawei Cloud with MaaS and OBS, and with RDS and Redis for many schools.](docs/images/architecture.png)
+![The page of the teacher, with an imitated class of 18 pupils](docs/images/teacher-page.png)
+
+When a gesture is too close to the precision of the camera, the page writes "not measured" and accuses nobody.
+
+## Where the AI works, and where it does not
+
+| Work | Who does it |
+| --- | --- |
+| See the hand in the image of the camera | AI: [MediaPipe Hands](https://github.com/google-ai-edge/mediapipe), made by Google, on the device of the pupil. The image never leaves it. |
+| Read the paper sheet of the teacher | AI: a vision model on Huawei Cloud MaaS, or another one. The teacher checks the values. |
+| Sort the free "why?" of the pupils by idea, in three languages | The same AI. The code first removes the ideas that the answer excludes. |
+| Volumes, pH, colours, prices, exercises | Our code. The same gestures always give the same numbers. |
+
+We tried the AI as the chemistry engine too: a local model was right for the pH of 8 mixtures out of 30. A right answer would be on the line:
+
+<img src="docs/images/ai-alone.png" alt="pH given by the AI alone against the exact pH: 8 answers of 30 are right within 0.2" width="460">
+
+![A sheet in Arabic, and the form that the AI fills for the teacher](docs/images/sheet-to-class.png)
+
+## How it is built
+
+![The pupil page finds the hand and computes the prices. The server on Huawei Cloud keeps the classes. MaaS reads sheets and sorts reasons.](docs/images/architecture.png)
 
 | Folder | Content |
 | --- | --- |
-| `shared/` | The bench, the chemistry, the gestures, the robot student. No dependency, used by the server, the pages and the tests. |
-| `web/hand/`, `web/screen/`, `web/link.js` | The phone, the screen, and the line between them |
-| `server/` | Rooms, AI client, sheet reading, SQLite, and as an option MySQL and Redis |
+| `shared/` | The bench, the chemistry, the prices, the exercises, the robot student. No dependency. |
+| `web/screen/` | The page of the pupil: camera, bench, questions, report |
+| `web/teacher/` | The page of the teacher |
+| `web/hand/`, `web/link.js` | For a screen without camera: a phone becomes the hand |
+| `server/` | Classes, AI client, SQLite, and as an option MySQL |
 | `measure/` | Every number we give, with the script that makes it. Summary in [RESULTS.md](measure/RESULTS.md) |
 | `infra/`, `.codeartsdoer/skills/` | Huawei Cloud server, and the skill that lets CodeArts Agent deploy it |
-| `docs/` | [The stack](docs/stack.md) and the [five reviews](docs/reviews) that attacked it |
-
-The AI never computes. We asked a local model for the pH of 30 mixtures. A right answer would be on the line:
-
-<img src="docs/images/ai-alone.png" alt="pH given by the AI alone against the exact pH: 8 answers of 30 are right within 0.2" width="460">
+| `docs/` | [The stack](docs/stack.md) and the [five reviews](docs/reviews) of the first version |
 
 ## Check our numbers
 
 ```sh
-npm test                       # about 5 seconds
-node measure/ph.js             # the engine against an independent table
+npm test                       # a few seconds
+node measure/prices.js         # is each gesture charged with its own error, and nothing else?
+node measure/camera.js         # whole titrations with a filmed 3D hand (Chrome or Edge)
+node measure/whole.js          # whole labs with a phone as the hand
 node measure/detector.js       # robot students and their mistakes
-node measure/real-hands.js     # the same robots, with the movements of 51 real people
-node measure/link.js           # WebRTC, server path, cuts (needs Chrome or Edge)
-node measure/whole.js          # four whole labs through the real chain, about 90 seconds
-node measure/mouse.js          # the same gestures with a mouse
-node measure/draw.js           # images per second, also without a graphics card
-node measure/pictures.js       # the figures of this page
+node measure/ph.js             # the engine against an independent table
 npm run report                 # writes measure/RESULTS.md
 ```
 
-The AI measures need a model: `AI_MODE=ollama` with `qwen3.5:9b`, or `AI_MODE=maas` with a key. First `node measure/sheets.js` makes the photos, then `measure/reading.js`, `reactions.js`, `coach.js`, `ai-alone.js`, `cost.js`.
+The AI measures need a model: `AI_MODE=ollama` with `qwen3.5:9b`, or `AI_MODE=maas` with a key. Then `node measure/why.js`, and `node measure/sheets.js` before `node measure/reading.js`.
 
 ## The data
 
-Our own data is made by the programs of `measure/`, with fixed seeds and known answers. The movements of real hands come from an open data set.
+Our own data is made by the programs of `measure/`, with fixed seeds and known answers.
 
 | Data | What it tests |
 | --- | --- |
+| 468 titrations of robot pupils, with known mistakes, alone or two at a time | the price of each gesture |
+| 120 sentences of pupils that we wrote in French, English and Arabic: 60 to correct the method, 60 written afterwards | the sorting of the reasons |
+| 20 photos of lab sheets, tilted, blurred and shaded: 9 titrations to read, 11 other sheets to refuse | the reading of sheets |
 | 37 mixtures with a pH calculated by a second program | the chemistry engine |
-| 582 plays of labs: 402 with one mistake made on purpose, 180 careful with more and more trembling | the mistake detector |
-| 201 minutes of forearm movements of 51 real people, from [WISDM](https://doi.org/10.24432/C5HK59) (Weiss, 2019, CC BY 4.0) | the path from the phone to the bench, with real hands |
-| 20 photos of lab sheets in English, French and Arabic, tilted, blurred and shaded | the reading of sheets |
-| 34 pairs of products: 20 to correct the prompt, 14 kept apart and used once | the naming of reactions |
-| 201 mistakes and 67 requests for a next lab | the explanations and the next labs |
-
-Real hands showed a defect. Our imitated trembling only gave it at four times its normal strength, and we had taken it for a limit of the hand. A pipette already in the beaker crossed the wall of the glass and jumped into the bottle when the hand slid by 6 cm. After the correction, 1,940 plays of 2,010 have no mistake, against 1,893 before. The robot of this test never corrects its hand. The limits are in [the results](measure/RESULTS.md).
-
-![A French sheet and an Arabic sheet, with what the application understood](docs/images/sheet-to-lab.png)
+| 201 minutes of forearm movements of 51 real people, from [WISDM](https://doi.org/10.24432/C5HK59) (Weiss, 2019, CC BY 4.0) | the phone used as a hand |
 
 ## Choose the AI
 
@@ -96,15 +112,21 @@ The application itself runs on Huawei Cloud with an individual account. To put t
 
 ## What is not proved yet
 
-- Every movement in our measures is imitated. The lab must be tried with real phones and real pupils.
-- iPhones may refuse the certificate made by the classroom PC. The cloud server has a normal certificate.
+- No real pupil has used it. The hand of our measures is a filmed 3D model on a plain background, moved by a robot.
+- Under 10 images per second, the camera is not reliable enough. The page warns the pupil, but one of our two titrations with a slowed camera did not reach the end. Another device, or a phone used as the hand, is better.
+- The description of the MediaPipe model excludes hands with jewellery or henna, and gives its highest error for North Africa. A first test with real people comes before any class.
+- The sentences of pupils were written by us. Real ones are the first thing to collect.
 - The AI results come from a small local model, not from DeepSeek on MaaS.
 - The Terraform files are written and parsed, but not applied on a real account.
-- The model is ideal, at 25 °C. It replaces no real manipulation where a real laboratory exists.
+- The model is ideal, at 25 °C. It prepares a real session and does not replace it.
+
+## What others already do
+
+Free gestures in a virtual laboratory, followed by a camera or a headset, already exist, and so do scores for each gesture: [WhimsyLabs](https://whimsylabs.ai/blog/process-based-lab-assessment-future/) assesses the process of a lab, and [Universal AI Laboratory](https://github.com/princeemma687-blip/universal-ai-laboratory) follows the hand with a camera during a titration. We used no code from them. A [preprint of October 2026](https://www.researchsquare.com/article/rs-10876669/v1), not yet reviewed, filmed 26 students during real titrations and shows that equal scores often hide different gestures. In a short search, we did not find the price of each gesture in percent of the pupil's own result, nor an exercise sheet made from the gestures of a class.
 
 ## Privacy
 
-No name, no account, no camera on the students, no photo kept. A seat is a random number, forgotten with the room. The mistakes of a lab are kept for 90 days without any link to a person. Before a use in class in Morocco, the school must check the rules of law 09-08 with the CNDP.
+No name, no account. The image of the camera is read on the device and is never sent or saved. A pupil is a number: only the teacher knows who it is. The results of a class are deleted after 90 days. Before a use in class in Morocco, the school must check the rules of law 09-08 with the CNDP.
 
 ## License
 

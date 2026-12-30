@@ -1,4 +1,4 @@
-import { createHash, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { createSocket } from 'node:dgram';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -12,20 +12,21 @@ import { gzip } from 'node:zlib';
 import QRCode from 'qrcode';
 import { WebSocketServer } from 'ws';
 import { AiError, aiUsage, countCall } from './ai.js';
-import { askReaction, explain, labFromReaction, languages, nextLab } from './coach.js';
 import { config } from './config.js';
-import { Rooms } from './rooms.js';
+import { Rooms, newCode } from './rooms.js';
 import { draftFrom, readSheet } from './sheet.js';
 import { Store } from './store.js';
+import { sortReason } from './why.js';
 import { canBeFinished } from '../shared/bot.js';
-import { checkLab, needsTeacher } from '../shared/lab.js';
-import { MISTAKES } from '../shared/messages.js';
+import { askedOf, flaskOf, pricesOf } from '../shared/class.js';
+import { checkLab } from '../shared/lab.js';
+import { LANGUAGES, MISTAKES } from '../shared/messages.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png',
   '.wasm': 'application/wasm', '.data': 'application/octet-stream', '.tflite': 'application/octet-stream', '.binarypb': 'application/octet-stream' };
 const PUBLIC = [['/shared/', 'shared'], ['/samples/', 'samples'], ['/vendor/three/', 'node_modules/three/build'], ['/vendor/hands/', 'node_modules/@mediapipe/hands'], ['/', 'web']];
-const SAMPLES = ['titration-fr', 'dilution-en', 'titration-ar', 'hostile-fr'];
+const SAMPLES = ['titration-fr', 'titration-ar', 'hostile-fr'];
 const MAX_BODY = 16 * 1024;
 const MAX_PHOTO = 7 * 1024 * 1024;
 
@@ -50,9 +51,7 @@ async function lanAddresses() {
 let addresses = await lanAddresses();
 const lan = addresses[0];
 const store = config.databaseUrl ? await (await import('./store-mysql.js')).MysqlStore.open(config.databaseUrl) : new Store(config.database);
-const memory = config.redisUrl ? await (await import('./rooms-redis.js')).roomMemory(config.redisUrl) : null;
-const rooms = new Rooms({ lanAddress: config.behindProxy ? null : lan, memory });
-if (memory) rooms.restore(await memory.all());
+const rooms = new Rooms({ lanAddress: config.behindProxy ? null : lan });
 const wss = new WebSocketServer({ noServer: true, maxPayload: 16 * 1024, perMessageDeflate: false });
 const attempts = new Map();
 
@@ -101,9 +100,10 @@ async function body(req, max = MAX_BODY) {
   }
 }
 
+const hash = (s) => createHash('sha256').update(s).digest();
+
 function isTeacher(req) {
   const pin = String(req.headers['x-teacher-pin'] ?? '');
-  const hash = (s) => createHash('sha256').update(s).digest();
   return pin.length > 0 && timingSafeEqual(hash(pin), hash(config.teacherPin));
 }
 
@@ -112,36 +112,43 @@ function teacherOnly(req) {
   if (!isTeacher(req)) throw new HttpError(403, 'teacher PIN needed');
 }
 
-function screenOnly(req) {
-  const room = rooms.owned(req.headers['x-room'], req.headers['x-owner']);
-  if (!room) throw new HttpError(403, 'unknown room');
-  return room;
+// The addresses that a phone can open. A screen opened on "localhost" must still show them.
+function origins(req) {
+  const host = req.headers.host ?? '';
+  if (config.behindProxy) return [`https://${host}`];
+  const list = addresses.filter((a) => a !== '127.0.0.1').map((a) => `https://${a}:${config.port}`);
+  return list.length ? list : [`http://${host}`];
 }
 
-// The photo of a sheet may also come from a phone of the room.
-function memberOnly(req) {
-  const room = rooms.owned(req.headers['x-room'], req.headers['x-owner']) ?? rooms.joined(req.headers['x-room'], req.headers['x-secret']);
-  if (!room) throw new HttpError(403, 'unknown room');
-  return room;
+const withQR = (paths) => Promise.all(paths.map(async (link) => ({ link, qr: await QRCode.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }) })));
+
+const CODE = /^[A-Z2-9]{6}$/;
+
+async function classOf(req, code) {
+  if (tooMany('class', clientAddress(req), 240)) throw new HttpError(429, 'wait a minute');
+  const found = CODE.test(code) && await store.classOf(code);
+  if (!found) throw new HttpError(404, 'unknown class');
+  return found;
 }
 
-const isMistake = (m) => Object.hasOwn(MISTAKES, m?.code);
+const isPupil = (n) => Number.isInteger(n) && n >= 1 && n <= 60;
+const MEASURES = ['taken', 'said', 'added', 'reading', 'found', 'turn', 'late', 'seconds'];
 
-// The phones share a small part of the calls of their room, and one address never takes the day of all the schools.
-const spend = (room, req) => () => countCall([room.code, config.ai.perRoom], [clientAddress(req), config.ai.perAddress],
-  ...(rooms.owned(room.code, req.headers['x-owner']) ? [] : [[`${room.code}|phones`, config.ai.perPhones]]));
-
-function language(value) {
-  return languages.includes(value) ? value : 'en';
+async function sortLater(n, req, code, sentence, { side, written, prices }, lang) {
+  try {
+    countCall([code, config.ai.perClass], [clientAddress(req), config.ai.perAddress]);
+    await store.setIdea(n, await sortReason(sentence, { asked: askedOf(prices), side, prices, written }, lang));
+  } catch (e) {
+    if (!(e instanceof AiError)) console.error(e);
+  }
 }
 
 const API = {
-  'GET /api/health': async () => ({ ok: true, data: config.databaseUrl ? 'mysql' : 'sqlite', rooms_in: config.redisUrl ? 'redis' : 'memory', ai: config.ai.mode, model: config.ai.mode === 'replay' ? null : config.ai.model, rooms: rooms.size, ...rooms.stats, usage: aiUsage() }),
+  'GET /api/health': async () => ({ ok: true, data: config.databaseUrl ? 'mysql' : 'sqlite', ai: config.ai.mode, model: config.ai.mode === 'replay' ? null : config.ai.model, rooms: rooms.size, ...rooms.stats, usage: aiUsage() }),
 
-  'GET /api/labs': async () => ({ labs: await store.labs() }),
 
   'POST /api/rooms': async (req) => {
-    if (tooMany('room', clientAddress(req), 20)) throw new HttpError(429, 'wait a minute');
+    if (tooMany('room', clientAddress(req), 90)) throw new HttpError(429, 'wait a minute');
     // The Wi-Fi or the hotspot may have been started after the server.
     const now = await lanAddresses();
     if (secure && now.join() !== addresses.join()) {
@@ -149,78 +156,67 @@ const API = {
       secure.setSecureContext(await certificate());
     }
     const room = rooms.create();
-    const host = req.headers.host ?? '';
-    // A screen opened on "localhost" must still show addresses that a phone can open.
-    const origins = config.behindProxy ? [`https://${host}`] : addresses.filter((a) => a !== '127.0.0.1').map((a) => `https://${a}:${config.port}`);
-    const links = await Promise.all((origins.length ? origins : [`http://${host}`]).map(async (origin) => {
-      const link = `${origin}/hand/#${room.room}.${room.secret}`;
-      return { link, qr: await QRCode.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }) };
-    }));
-    return { ...room, links };
+    return { ...room, links: await withQR(origins(req).map((o) => `${o}/hand/#${room.room}.${room.secret}`)) };
   },
 
-  'POST /api/explain': async (req) => {
-    const room = screenOnly(req);
-    const { mistake, lab, lang } = await body(req);
-    if (checkLab(lab).length || !isMistake(mistake)) throw new HttpError(400, 'bad request');
-    // The facts of a mistake are numbers: a text would go to the AI and to the screen.
-    const facts = Object.fromEntries(Object.entries(mistake).filter(([, value]) => typeof value === 'number'));
-    return explain({ ...facts, code: mistake.code }, lab, language(lang), spend(room, req));
+  // The key stays with the teacher: the PIN opens a class, the key reads it.
+  'POST /api/classes': async (req) => {
+    teacherOnly(req);
+    const { lab } = await body(req);
+    if (lab?.type !== 'titration' || checkLab(lab).length) throw new HttpError(422, checkLab(lab)[0] ?? 'a titration is needed');
+    const { type, analyte, titrant, tolerance_mL } = lab;
+    const spec = { type, analyte: { product: analyte.product, c: analyte.c, mL: analyte.mL }, titrant: { product: titrant.product, c: titrant.c }, tolerance_mL };
+    if (!canBeFinished(spec)) throw new HttpError(422, 'a careful robot cannot finish this titration');
+    const key = randomBytes(18).toString('base64url');
+    let code;
+    do code = newCode();
+    while (!(await store.addClass({ code, lock: hash(key).toString('hex'), lab: spec })));
+    return { code, key };
   },
 
-  'POST /api/attempts': async (req) => {
-    const room = screenOnly(req);
-    if (tooMany('attempt', clientAddress(req), 60)) throw new HttpError(429, 'wait a minute');
-    const { seat, lab, mistakes, seconds } = await body(req);
-    const known = [...room.seats.values()].find((s) => s.number === seat);
-    if (!Array.isArray(mistakes) || mistakes.length > 20 || !known) throw new HttpError(400, 'bad request');
-    // Only the words of the code are written: no field can receive a name.
-    const clean = mistakes.filter(isMistake).map(({ code }) => ({ code }));
-    await store.addAttempt({ room: room.code, seat: known.id, lab: /^[\w-]{1,60}$/.test(lab) ? lab : '', mistakes: clean, seconds: Math.min(36000, Math.max(0, Math.round(seconds) || 0)) });
+  // The flask of this student. After a first result, it is another one.
+  'POST /api/class': async (req) => {
+    const { code, pupil } = await body(req);
+    const { lab } = await classOf(req, code);
+    if (pupil === undefined) return { lab };
+    if (!isPupil(pupil)) throw new HttpError(400, 'bad number');
+    const turn = 1 + (await store.results(code)).filter((r) => r.pupil === pupil).length;
+    return { lab: flaskOf(lab, code, pupil, turn), turn };
+  },
+
+  // A number for the pupil: the teacher alone knows the names. The only text is one short sentence.
+  'POST /api/results': async (req) => {
+    const { code, pupil, mistakes, side, why, lang, ...sent } = await body(req);
+    const { lab } = await classOf(req, code);
+    if (!isPupil(pupil) || !Array.isArray(mistakes) || mistakes.length > 20) throw new HttpError(400, 'bad request');
+    const before = await store.results(code);
+    if (before.length >= 600) throw new HttpError(429, 'this class is full');
+    const written = Object.fromEntries(MEASURES.map((k) => [k, typeof sent[k] === 'number' && sent[k] >= 0 && sent[k] <= 500 ? sent[k] : null]));
+    const answer = ['high', 'low', 'same'].includes(side) ? side : null;
+    const sentence = String(why ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    const n = await store.addResult(code, { pupil, ...written, side: answer, why: sentence, idea: null, mistakes: [...new Set(mistakes.filter((m) => Object.hasOwn(MISTAKES, m)))] });
+    const turn = 1 + before.filter((r) => r.pupil === pupil).length;
+    // The student does not wait for the AI, and a class works without it.
+    if (turn === 1 && answer && sentence) sortLater(n, req, code, sentence, { side: answer, written, prices: pricesOf(flaskOf(lab, code, pupil, turn), written) }, LANGUAGES[lang] ? lang : 'en');
     return { ok: true };
   },
 
-  'POST /api/next': async (req) => {
-    const room = screenOnly(req);
-    const { seat, previous, mistakes } = await body(req);
-    const known = [...room.seats.values()].find((s) => s.number === seat);
-    // The robot student has no seat: only its last lab counts.
-    const history = known ? await store.history(room.code, known.id) : [mistakes ?? []].flat().slice(0, 20).filter(isMistake).map(({ code }) => ({ code }));
-    return { ...(await nextLab(history, previous && !checkLab(previous).length ? previous : null, Date.now() % 1e9, spend(room, req))), history: history.length };
+  'POST /api/report': async (req) => {
+    const { code, key } = await body(req);
+    const { lock, lab } = await classOf(req, code);
+    if (!timingSafeEqual(hash(String(key)), Buffer.from(lock, 'hex'))) throw new HttpError(403, 'the key of the teacher is needed');
+    return { lab, results: await store.results(code), links: await withQR(origins(req).map((o) => `${o}/screen/?class=${code}`)) };
   },
 
-  // Reading a sheet is allowed to everybody in the room; only a teacher can make it a lab.
+  // The photo of a paper sheet fills the form of a new class. The photo is not kept.
   'POST /api/scan': async (req) => {
-    const room = memberOnly(req);
+    teacherOnly(req);
     const { image, sample } = await body(req, MAX_PHOTO);
     const bytes = SAMPLES.includes(sample) ? await readFile(join(ROOT, 'samples', `${sample}.jpg`)) : Buffer.from(String(image ?? ''), 'base64');
     if (bytes.length < 1000 || bytes.length > 5e6 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new HttpError(400, 'a JPEG photo under 5 MB is needed');
-    spend(room, req)();
+    countCall([clientAddress(req), config.ai.perAddress]);
     const { answer, recorded, model, date, ms } = await readSheet(bytes.toString('base64'), createHash('sha256').update(bytes).digest('hex'));
-    const draft = { printed: answer, ...draftFrom(answer), recorded: Boolean(recorded), model, date, ms };
-    if (rooms.owned(room.code, req.headers['x-owner'])) return draft;
-    // The screen only believes the server: a phone could write anything in a draft.
-    rooms.show(room, draft);
-    return { ok: true };
-  },
-
-  'POST /api/reaction': async (req) => {
-    const room = screenOnly(req);
-    const { a, b } = await body(req);
-    if (!a || !b) throw new HttpError(400, 'two products are needed');
-    spend(room, req)();
-    const { answer, recorded, model } = await askReaction(a, b);
-    return { ...labFromReaction(answer, [a, b]), recorded: Boolean(recorded), model };
-  },
-
-  'POST /api/labs': async (req) => {
-    teacherOnly(req);
-    const { lab } = await body(req);
-    const problems = checkLab(lab);
-    if (!problems.length && !canBeFinished(lab)) problems.push('the robot student cannot finish it');
-    if (problems.length) throw new HttpError(422, problems.join('; '));
-    const { scanned, ...spec } = lab;
-    return { id: await store.addLab(spec, scanned ? 'sheet' : 'teacher'), checked: needsTeacher(lab) };
+    return { printed: answer, ...draftFrom(answer), recorded: Boolean(recorded), model, date, ms };
   },
 };
 
@@ -333,7 +329,7 @@ if (config.pinIsGenerated) console.log(`Teacher PIN for this session: ${config.t
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, async () => {
-    await Promise.allSettled([store.close(), memory?.close()]);
+    await store.close();
     process.exit(0);
   });
 }

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Hand in the Lab</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="teacher.css">
+</head>
+<body>
+<header><a href="/teacher/" id="home"></a><nav id="languages"></nav></header>
+<main>
+  <section id="new" hidden>
+    <h1 data-w="open"></h1>
+    <p data-w="openHelp"></p>
+    <form id="opening">
+      <label><span data-w="pin"></span><input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required></label>
+      <label><span data-w="lab"></span><select name="lab"></select></label>
+      <fieldset><legend data-w="inFlask"></legend><label><input name="c" inputmode="decimal" autocomplete="off" maxlength="8" required> mol/L</label><label><input name="mL" inputmode="decimal" autocomplete="off" maxlength="5" required> mL</label></fieldset>
+      <fieldset><legend data-w="inBurette"></legend><label><input name="t" inputmode="decimal" autocomplete="off" maxlength="8" required> mol/L</label></fieldset>
+      <button class="main" data-w="openButton"></button>
+      <p id="refused" role="alert"></p>
+    </form>
+    <aside id="paper">
+      <h2 data-w="fromSheet"></h2>
+      <p data-w="sheetHelp"></p>
+      <label class="button"><span data-w="fromSheet"></span><input id="photo" type="file" accept="image/*"></label>
+      <p data-w="samples"></p>
+      <p id="samples"></p>
+      <p id="read" role="status"></p>
+    </aside>
+    <div id="mine" hidden><h2 data-w="before"></h2><ul></ul></div>
+  </section>
+  <section id="class" hidden>
+    <div id="invite"><div id="qr"></div><div><p data-w="code"></p><p id="code"></p><p data-w="scan"></p><p id="link"></p></div></div>
+    <div id="results">
+      <h1 id="headline"></h1>
+      <p id="hidden"></p>
+      <p id="again"></p>
+      <div id="figures">
+        <figure id="notions"><figcaption data-w="notions"></figcaption><table></table></figure>
+        <figure id="plot"><figcaption data-w="plot"></figcaption><div></div></figure>
+      </div>
+      <section id="whys">
+        <h2 data-w="whyTitle"></h2>
+        <p data-w="sorted"></p>
+        <dl></dl>
+      </section>
+      <section id="sheet">
+        <h2 data-w="sheetTitle"></h2>
+        <ol id="questions"></ol>
+        <p class="buttons"><button id="others" data-w="otherNumbers"></button><button id="print" class="main" data-w="print"></button></p>
+        <div id="answers"><h2 data-w="answers"></h2><ol></ol></div>
+      </section>
+      <h2 data-w="students"></h2>
+      <div class="wide"><table id="students"></table></div>
+    </div>
+  </section>
+</main>
+<script type="module" src="teacher.js"></script>
+</body>
+</html>

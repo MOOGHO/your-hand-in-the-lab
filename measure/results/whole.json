@@ -6,17 +6,14 @@
    "lab": "titration-hcl",
    "plan": {},
    "mistakes": [],
-   "result": {
-    "taken_mL": 20.01,
-    "added_mL": 20.02,
-    "equivalence_mL": 20.01,
-    "pH": 8.86
-   },
-   "seconds": 80,
-   "next": "titration",
+   "seconds": 76,
+   "gapPercent": 0.4,
+   "charged": {},
+   "unsure": false,
+   "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 17.4,
-    "p95": 78.9
+    "p50": 12.6,
+    "p95": 26.7
    },
    "path": "direct",
    "errors": []
@@ -25,34 +22,32 @@
    "lab": "dilution-copper",
    "plan": {},
    "mistakes": [],
-   "result": {
-    "taken_mL": 10.04,
-    "final_mL": 99.94,
-    "c": 0.0502
-   },
    "seconds": 61,
-   "next": "titration",
    "roundTripMs": {
-    "p50": 15.2,
-    "p95": 54.6
+    "p50": 13,
+    "p95": 34.8
    },
    "path": "direct",
    "errors": []
   },
   {
-   "lab": "mix-copper-hydroxide",
-   "plan": {},
-   "mistakes": [],
-   "result": {
-    "a_mL": 9.92,
-    "b_mL": 9.93,
-    "extent_mmol": 0.496
+   "lab": "titration-ammonia",
+   "plan": {
+    "misread_mL": 1
    },
-   "seconds": 45,
-   "next": "titration",
+   "mistakes": [
+    "MISREAD_SCALE"
+   ],
+   "seconds": 76,
+   "gapPercent": 5.8,
+   "charged": {
+    "reading": 5.5
+   },
+   "unsure": false,
+   "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 15.8,
-    "p95": 110
+    "p50": 12.2,
+    "p95": 31.3
    },
    "path": "direct",
    "errors": []
@@ -61,23 +56,25 @@
    "lab": "titration-vinegar",
    "plan": {
     "extra_mL": 1.2,
+    "wrongVolume_mL": -1,
     "noGoggles": true
    },
    "mistakes": [
     "NO_GOGGLES",
+    "WRONG_VOLUME",
     "OVERSHOOT"
    ],
-   "result": {
-    "taken_mL": 20.04,
-    "added_mL": 17.2,
-    "equivalence_mL": 16.03,
-    "pH": 11.5
+   "seconds": 73,
+   "gapPercent": 2.9,
+   "charged": {
+    "tap": 7.9,
+    "pipette": -4.7
    },
-   "seconds": 75,
-   "next": "titration",
+   "unsure": false,
+   "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 17.8,
-    "p95": 81.6
+    "p50": 12.5,
+    "p95": 21.8
    },
    "path": "direct",
    "errors": []

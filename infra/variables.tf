@@ -42,13 +42,13 @@ variable "bandwidth_mbit" {
 }
 
 variable "managed_data" {
-  description = "true: RDS for MySQL and DCS for Redis, for a network of schools. false: SQLite and memory, for one school."
+  description = "true: RDS for MySQL, for a network of schools. false: SQLite, for one school."
   type        = bool
   default     = false
 }
 
 variable "data_password" {
-  description = "Password of the database and of Redis. Give it with TF_VAR_data_password, never in a file."
+  description = "Password of the database. Give it with TF_VAR_data_password, never in a file."
   type        = string
   default     = ""
   sensitive   = true
@@ -63,10 +63,4 @@ variable "mysql_flavor" {
   description = "Empty: the first single MySQL 8.0 flavor of the region. Read its price in the plan before you say yes."
   type        = string
   default     = ""
-}
-
-variable "redis_gb" {
-  description = "Memory of Redis. The smallest one was 1 GB in Cairo, 0.125 GB in Johannesburg and Hong Kong."
-  type        = number
-  default     = 1
 }

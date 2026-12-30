@@ -10,14 +10,12 @@ const RAD = Math.PI / 180;
 // Inside profiles: [radius, height] from the bottom, heights relative to the centre.
 const PROFILE = {
   bottle: [[0, -6.4], [3.5, -6.4], [3.5, 2.6], [1.7, 4.6], [1.7, 6.5]],
-  cylinder: [[0, -8.3], [1.35, -8.3], [1.35, 8.5]],
   pipette: [[0, -13], [0.12, -13], [0.34, -11.5], [0.34, -4.5], [0.85, -3], [0.85, 3], [0.34, 4.5], [0.34, 13]],
   dropper: [[0, -3.4], [1.4, -3.4], [1.4, 1.6], [0.7, 2.4], [0.7, 3.2]],
   wash: [[0, -6.4], [3.1, -6.4], [3.1, 2.6], [1.3, 4.8], [1.3, 5.6]],
   small: [[0, -3.4], [2.9, -3.4], [2.9, 3.5]],
   flask: [[0, -5.9], [4, -5.9], [4, -5.2], [1.5, 2.8], [1.5, 6]],
   volumetric: [[0, -9.9], [2.2, -9.9], [3.1, -8.6], [3.5, -6.6], [3.1, -4.4], [1.9, -2.6], [1, -1.4], [1, 10]],
-  beaker: [[0, -4.9], [3.9, -4.9], [3.9, 5]],
   waste: [[0, -4.4], [4.4, -4.4], [4.4, 4.5]],
   burette: [[0, -15], [0.6, -14.6], [0.6, 15]],
 };
@@ -105,6 +103,8 @@ export class Scene {
     this.puddles = [];
     this.#room();
     if (slow) this.lighter();
+    // The bench of a phone is hidden, so without a size, until the lab begins.
+    this.resize(1280, 720);
   }
 
   #room() {
@@ -184,14 +184,12 @@ export class Scene {
     return camera;
   }
 
-  // The camera comes closer when nothing else is to be reached: the tap is in the only hand,
-  // the products react, or the lab is finished.
+  // The camera comes closer when nothing else is to be reached: the tap is in the only hand, or the lab is finished.
   #approach(bench, dt) {
-    const glass = ['flask', 'beaker', 'volumetric'].map((id) => bench.items.get(id)).find(Boolean);
-    if (glass.extent > 0 && bench.streams.some((s) => s.to === glass.id)) this.reacted = bench.time;
+    const glass = bench.items.get('flask') ?? bench.items.get('volumetric');
     const [hand] = bench.hands.values();
     const alone = bench.hands.size === 1;
-    this.close = Boolean(bench.finished || (alone && (hand.holds === 'tap' || bench.time - this.reacted < 4)));
+    this.close = Boolean(bench.finished || (alone && hand.holds === 'tap'));
     const wanted = this.close ? { x: glass.x, y: 11, half: glass.kind === 'volumetric' ? 15 : 13.5 } : this.wide;
     const k = 1 - Math.exp(-dt * 3.5);
     for (const key of ['x', 'y', 'half']) this.view[key] += (wanted[key] - this.view[key]) * k;
@@ -213,7 +211,6 @@ export class Scene {
     this.puddles = [];
     this.drops = [];
     this.stand = null;
-    this.reacted = -9;
     for (const item of bench.items.values()) this.items.set(item.id, this.#build(item, bench));
     if (bench.items.has('burette')) this.#buildStand(bench.items.get('burette').x);
   }
@@ -270,7 +267,7 @@ export class Scene {
     front.renderOrder = 2;
     const shell = add(lathe(profile), glassMaterial(amber ? 0x6b3a12 : 0x51707c, amber ? 0.72 : 0.05));
     shell.renderOrder = 3;
-    if (['small', 'flask', 'beaker', 'waste', 'volumetric', 'cylinder', 'bottle'].includes(item.kind)) {
+    if (['small', 'flask', 'waste', 'volumetric', 'bottle'].includes(item.kind)) {
       const [r, y] = profile.at(-1);
       const lip = add(new THREE.TorusGeometry(r + 0.05, 0.14, 8, 44), glassMaterial(0x51707c, 0.35), y);
       lip.rotation.x = Math.PI / 2;
@@ -291,13 +288,11 @@ export class Scene {
       const spout = add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0, 6.4, 0], [0.4, 8.6, 0], [2.4, 9, 0], [4.2, 7.4, 0]].map((p) => new THREE.Vector3(...p))), 20, 0.22, 8), solid(0xe9eeee));
       spout.castShadow = true;
     }
-    if (item.kind === 'cylinder') this.#marks(group, 1.37, profile, view.fill, capacityOf(item), 5, 1);
     if (item.kind === 'burette') this.#marks(group, 0.63, profile, null, 25, 5, 1);
     if (item.kind === 'volumetric') {
       const line = add(new THREE.TorusGeometry(1.03, 0.08, 8, 30), solid(0xd23a2a), view.fill.heightOf(bench.lab.final_mL / capacityOf(item)));
       line.rotation.x = Math.PI / 2;
     }
-    if (item.kind === 'cylinder') add(new THREE.CylinderGeometry(2.7, 2.9, 0.5, 6), glassMaterial(0x51707c, 0.3), -8.3);
     if (item.product) {
       const label = add(new THREE.CylinderGeometry(3.56, 3.56, 4.6, 30, 1, true, -0.95, 1.9), new THREE.MeshStandardMaterial({
         map: canvasTexture(300, 200, (g) => {
@@ -371,7 +366,6 @@ export class Scene {
   update(bench, hands, dt) {
     for (const view of this.items.values()) this.#item(view, bench, dt);
     this.#streams(bench, dt);
-    this.#effects(bench, dt);
     if (this.stand && this.stirrer) this.stirrer.rotation.y += dt * 9;
     this.#drawHands(bench, hands, dt);
     this.#approach(bench, dt);
@@ -415,8 +409,7 @@ export class Scene {
     }
     view.level = item.y + level;
     view.plane.constant = item.volume > 0.02 ? view.level : -1000;
-    let [r, g, b, alpha] = bench.colour(item.id);
-    if (item.id === 'beaker' && item.extent > 0) [r, g, b, alpha] = this.#mixed(bench, [r, g, b, alpha]);
+    const [r, g, b, alpha] = bench.colour(item.id);
     const colour = `rgb(${r}, ${g}, ${b})`;
     view.liquid.color.set(colour);
     view.liquid.opacity = Math.min(0.96, 0.24 + alpha * 0.8);
@@ -426,17 +419,6 @@ export class Scene {
     if (clear) view.surface.color.multiplyScalar(0.5);
     else view.surface.color.lerp(new THREE.Color(0xffffff), 0.25);
     view.surface.opacity = clear ? 0.62 : Math.min(0.96, 0.34 + alpha * 0.7);
-  }
-
-  // What the reaction changes in the look of the beaker.
-  #mixed(bench, [r, g, b, a]) {
-    const { effect, a: sideA, b: sideB } = bench.lab;
-    const beaker = bench.items.get('beaker');
-    const best = Math.min(sideA.c * sideA.mL, sideB.c * sideB.mL) / 2;
-    const k = Math.min(1, beaker.extent / best);
-    if (!effect.rgb) return [r, g, b, a];
-    const strong = effect.kind === 'precipitate' ? 0.94 : 0.8;
-    return [r, g, b].map((v, i) => Math.round(v + (effect.rgb[i] - v) * Math.min(1, k * 1.2))).concat(a + (strong - a) * k);
   }
 
   #streams(bench, dt) {
@@ -494,39 +476,6 @@ export class Scene {
       this.puddles.push(puddle);
     }
     if (puddle.scale.x < 7) puddle.scale.multiplyScalar(1.006);
-  }
-
-  // Solid that falls, or gas that rises.
-  #effects(bench, dt) {
-    const beaker = bench.items.get('beaker');
-    if (!(beaker?.extent > 0)) {
-      if (this.cloud) this.cloud.visible = false;
-      return;
-    }
-    const n = 160;
-    if (!this.cloud) {
-      const geometry = new THREE.BufferGeometry();
-      geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
-      this.cloud = new THREE.Points(geometry, new THREE.PointsMaterial({ size: 0.45, transparent: true, depthWrite: false }));
-      this.cloud.renderOrder = 7;
-      this.cloud.frustumCulled = false;
-      this.seeds = Array.from({ length: n }, (_, i) => [(i * 0.618) % 1, (i * 0.383) % 1, (i * 0.271) % 1]);
-      this.world.add(this.cloud);
-    }
-    const { kind, rgb } = bench.lab.effect;
-    this.cloud.visible = kind !== 'colour';
-    const gas = kind === 'gas';
-    this.cloud.material.color.set(gas ? 0xffffff : `rgb(${rgb.map((v) => Math.round(v * 0.86)).join(',')})`);
-    this.cloud.material.opacity = gas ? 0.9 : 0.75;
-    const top = this.items.get('beaker').level ?? 1;
-    const p = this.cloud.geometry.attributes.position;
-    this.seeds.forEach((s, i) => {
-      s[1] = (s[1] + dt * (gas ? 0.7 : -0.12) * (0.6 + s[2]) + 1) % 1;
-      const a = s[0] * 6.283;
-      const r = 3.5 * Math.sqrt(s[2]);
-      p.setXYZ(i, beaker.x + r * Math.cos(a), 0.3 + s[1] * Math.max(0, top - 0.3), r * Math.sin(a));
-    });
-    p.needsUpdate = true;
   }
 
   #drawHands(bench, hands, dt) {

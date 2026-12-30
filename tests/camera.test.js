@@ -63,3 +63,22 @@ test('no hand: the hand of the screen stops; another hand far away does not keep
   const away = points.map(([px, y, z]) => [px + (x > 0 ? 0.35 : -0.35), y, z]);
   assert.equal(hand.see(away, 4 / 3, t + 1700).grab, false);
 });
+
+test('a wrong angle seen while the hand travels does not leave the bottle halfway', () => {
+  const hand = ready();
+  const gesture = film.filter((f) => f.trial === 11);
+  const taken = gesture.findIndex((i) => (hand.see(i.points, 4 / 3, i.t), hand.state.grab));
+  const { t, points } = gesture[taken];
+  // The same closed hand, turned around its palm and moved in the image.
+  const at = (move, degrees) => {
+    const [a, c, s] = [4 / 3, Math.cos((degrees * Math.PI) / 180), Math.sin((degrees * Math.PI) / 180)];
+    const [x0, y0] = [9, 13].reduce(([x, y], i) => [x + points[i][0] / 2, y + points[i][1] / 2], [0, 0]);
+    return points.map(([x, y, z]) => [x0 + move + ((x - x0) * a * c - (y - y0) * s) / a, y0 + (x - x0) * a * s + (y - y0) * c, z]);
+  };
+  // A slow device sees 8 images per second.
+  const side = readHand(points, 4 / 3).x > 0 ? 1 : -1;
+  const seen = [[0, 0], [0, 0], [0, 0], [0.05, 0], [0.15, 12], [0.25, -12], [0.25, 50], [0.25, 50]].map(([move, degrees], i) => ({ ...hand.see(at(side * move, degrees), 4 / 3, t + 125 * (i + 1)) }));
+  const real = readHand(at(side * 0.25, 50), 4 / 3).x;
+  assert.ok(Math.abs(seen.at(-1).tilt) > 40, 'the wrist has turned');
+  assert.ok(Math.abs(seen.at(-1).x - real) < 0.16, `the hand of the screen is ${(44 * Math.abs(seen.at(-1).x - real)).toFixed(0)} cm away`);
+});

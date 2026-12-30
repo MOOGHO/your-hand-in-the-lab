@@ -181,7 +181,6 @@ export class ScreenLine extends Line {
     if (type === 'joined') this.#join(seat, message.id);
     if (type === 'left') this.#left(seat, message.removed);
     if (type === 'signal') this.#signal(seat, message.data);
-    if (type === 'draft') this.emit('draft', message.draft);
     if (type === 'act') this.emit('act', { seat, data: message.data });
   }
 
