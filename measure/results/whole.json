@@ -7,16 +7,16 @@
    "plan": {},
    "mistakes": [],
    "result": {
-    "taken_mL": 20.04,
-    "added_mL": 20.08,
-    "equivalence_mL": 20.04,
-    "pH": 9.94
+    "taken_mL": 20.01,
+    "added_mL": 20.02,
+    "equivalence_mL": 20.01,
+    "pH": 8.86
    },
-   "seconds": 79,
+   "seconds": 80,
    "next": "titration",
    "roundTripMs": {
-    "p50": 19.7,
-    "p95": 85.8
+    "p50": 17.4,
+    "p95": 78.9
    },
    "path": "direct",
    "errors": []
@@ -26,15 +26,15 @@
    "plan": {},
    "mistakes": [],
    "result": {
-    "taken_mL": 10.03,
-    "final_mL": 99.93,
+    "taken_mL": 10.04,
+    "final_mL": 99.94,
     "c": 0.0502
    },
-   "seconds": 60,
+   "seconds": 61,
    "next": "titration",
    "roundTripMs": {
-    "p50": 16.1,
-    "p95": 69.9
+    "p50": 15.2,
+    "p95": 54.6
    },
    "path": "direct",
    "errors": []
@@ -44,15 +44,15 @@
    "plan": {},
    "mistakes": [],
    "result": {
-    "a_mL": 9.89,
-    "b_mL": 9.91,
+    "a_mL": 9.92,
+    "b_mL": 9.93,
     "extent_mmol": 0.496
    },
-   "seconds": 43,
+   "seconds": 45,
    "next": "titration",
    "roundTripMs": {
-    "p50": 14,
-    "p95": 88.9
+    "p50": 15.8,
+    "p95": 110
    },
    "path": "direct",
    "errors": []
@@ -68,16 +68,16 @@
     "OVERSHOOT"
    ],
    "result": {
-    "taken_mL": 20.05,
-    "added_mL": 17.25,
-    "equivalence_mL": 16.04,
-    "pH": 11.51
+    "taken_mL": 20.04,
+    "added_mL": 17.2,
+    "equivalence_mL": 16.03,
+    "pH": 11.5
    },
    "seconds": 75,
    "next": "titration",
    "roundTripMs": {
-    "p50": 20.7,
-    "p95": 84.5
+    "p50": 17.8,
+    "p95": 81.6
    },
    "path": "direct",
    "errors": []

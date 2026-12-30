@@ -36,6 +36,7 @@ export class Hand3D {
     this.group.add(this.cuff);
     this.hand.scale.x = mirrored ? -1 : 1;
     this.side = mirrored ? -1 : 1;
+    this.hand.rotation.order = 'ZYX';
     this.shape = { curl: -1, radius: -1 };
     this.set(0, 1.5);
   }
@@ -88,8 +89,10 @@ export class Hand3D {
 
   place(x, y, tilt) {
     this.group.position.set(x, y, 0);
-    this.hand.rotation.z = -tilt;
-    const from = this.wrist.clone().applyAxisAngle(new THREE.Vector3(0, 0, 1), -tilt);
+    // Free, it shows its back with the fingers up. It turns around the glass while it closes.
+    const open = 1 - this.shape.curl;
+    this.hand.rotation.set(open * 1.15, open * -1.2, -tilt);
+    const from = this.wrist.clone().applyEuler(this.hand.rotation);
     // The forearm always comes from the student, in front of the bench.
     const down = new THREE.Vector3(this.side * 0.42, -0.72, 0.55).normalize();
     this.cuff.position.copy(from).addScaledVector(down, 1.2);

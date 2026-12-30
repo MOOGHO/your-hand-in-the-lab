@@ -168,16 +168,39 @@ export class Scene {
   resize(width, height) {
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
-    const half = Math.tan((this.camera.fov / 2) * RAD);
-    const distance = Math.max(33 / half, 48 / (half * this.camera.aspect));
-    this.camera.position.set(0, 33, distance);
-    this.camera.lookAt(0, 24.5, 0);
-    this.camera.updateProjectionMatrix();
+    // The edge of the bench stays at the bottom: a narrow window shows more wall, not more dark front.
+    const half = Math.max(33, 48 / this.camera.aspect);
+    this.wide = { x: 0, y: half - 11, half };
+    this.view ??= { ...this.wide };
+    this.#look(this.camera, this.view);
+    this.far = this.#look(this.camera.clone(), this.wide);
   }
 
-  // Bench coordinates to pixels of the canvas.
+  #look(camera, { x, y, half }) {
+    camera.position.set(x, y + half * 0.258, half / Math.tan((camera.fov / 2) * RAD));
+    camera.lookAt(x, y, 0);
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+    return camera;
+  }
+
+  // The camera comes closer when nothing else is to be reached: the tap is in the only hand,
+  // the products react, or the lab is finished.
+  #approach(bench, dt) {
+    const glass = ['flask', 'beaker', 'volumetric'].map((id) => bench.items.get(id)).find(Boolean);
+    if (glass.extent > 0 && bench.streams.some((s) => s.to === glass.id)) this.reacted = bench.time;
+    const [hand] = bench.hands.values();
+    const alone = bench.hands.size === 1;
+    this.close = Boolean(bench.finished || (alone && (hand.holds === 'tap' || bench.time - this.reacted < 4)));
+    const wanted = this.close ? { x: glass.x, y: 11, half: glass.kind === 'volumetric' ? 15 : 13.5 } : this.wide;
+    const k = 1 - Math.exp(-dt * 3.5);
+    for (const key of ['x', 'y', 'half']) this.view[key] += (wanted[key] - this.view[key]) * k;
+    this.#look(this.camera, this.view);
+  }
+
+  // Bench coordinates to pixels of the canvas, when the whole bench is visible.
   project(x, y, z = 0) {
-    const p = new THREE.Vector3(x, y, z).project(this.camera);
+    const p = new THREE.Vector3(x, y, z).project(this.far);
     const { clientWidth: w, clientHeight: h } = this.renderer.domElement;
     return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
   }
@@ -190,6 +213,7 @@ export class Scene {
     this.puddles = [];
     this.drops = [];
     this.stand = null;
+    this.reacted = -9;
     for (const item of bench.items.values()) this.items.set(item.id, this.#build(item, bench));
     if (bench.items.has('burette')) this.#buildStand(bench.items.get('burette').x);
   }
@@ -345,17 +369,25 @@ export class Scene {
   }
 
   update(bench, hands, dt) {
-    for (const view of this.items.values()) this.#item(view, bench);
+    for (const view of this.items.values()) this.#item(view, bench, dt);
     this.#streams(bench, dt);
     this.#effects(bench, dt);
     if (this.stand && this.stirrer) this.stirrer.rotation.y += dt * 9;
     this.#drawHands(bench, hands, dt);
+    this.#approach(bench, dt);
     this.renderer.render(this.world, this.camera);
   }
 
-  #item(view, bench) {
+  #item(view, bench, dt) {
     const { item, group } = view;
     group.visible = !item.hidden;
+    // The goggles are taken: they come to the eyes of the class during 0.7 s.
+    if (item.kind === 'goggles' && item.hidden && (view.worn ??= 0) < 1) {
+      view.worn = Math.min(1, view.worn + dt / 0.7);
+      group.visible = true;
+      group.position.set(item.x, item.y, 0).lerp(this.camera.position, view.worn ** 2 * 0.93);
+      return;
+    }
     if (view.shade) {
       view.shade.visible = !item.hidden;
       const height = Math.max(0, item.y - (GLASS[item.kind].h / 2));
@@ -388,8 +420,12 @@ export class Scene {
     const colour = `rgb(${r}, ${g}, ${b})`;
     view.liquid.color.set(colour);
     view.liquid.opacity = Math.min(0.96, 0.24 + alpha * 0.8);
-    view.surface.color.set(colour).lerp(new THREE.Color(0xffffff), 0.25);
-    view.surface.opacity = Math.min(0.96, 0.34 + alpha * 0.7);
+    // A clear liquid needs a dark surface: on a pale projector a light one disappears.
+    const clear = alpha < 0.35;
+    view.surface.color.set(colour);
+    if (clear) view.surface.color.multiplyScalar(0.5);
+    else view.surface.color.lerp(new THREE.Color(0xffffff), 0.25);
+    view.surface.opacity = clear ? 0.62 : Math.min(0.96, 0.34 + alpha * 0.7);
   }
 
   // What the reaction changes in the look of the beaker.
@@ -527,6 +563,7 @@ export class Scene {
       hand.place(hand.at.x, hand.at.y, hand.at.tilt * RAD);
       hand.material.opacity = input.stale ? 0.4 : 1;
       hand.material.transparent = Boolean(input.stale);
+      hand.group.visible = !bench.finished;
     }
   }
 }

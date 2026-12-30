@@ -33,7 +33,7 @@ class Line extends EventTarget {
       clearTimeout(late);
       if (this.socket !== socket || this.stopped) return;
       this.emit('line', { open: false, code });
-      if (code >= 4001 && code <= 4003) return void this.onRefused?.();
+      if (code >= 4001 && code <= 4004) return void this.onRefused?.();
       setTimeout(() => this.open(), this.wait);
       this.wait = Math.min(4000, this.wait * 1.7);
     };
@@ -56,16 +56,17 @@ class Line extends EventTarget {
 // --- Phone side ---------------------------------------------------------------
 
 export class PhoneLine extends Line {
-  constructor(room, secret, { direct = true } = {}) {
+  // "memory" keeps the seat: the storage of the browser, so that a second scan gives back the same hand.
+  constructor(room, secret, { direct = true, memory: storage = localStorage } = {}) {
     const memory = `seat-${room}`;
-    super(() => ({ type: 'hand', room, secret, resume: sessionStorage.getItem(memory) ?? undefined }));
-    Object.assign(this, { memory, direct, seq: 0, lastAck: 0, lastProbe: 0, skip: false, trips: [], path: 'relay' });
+    super(() => ({ type: 'hand', room, secret, resume: storage.getItem(memory) ?? undefined }));
+    Object.assign(this, { memory, storage, direct, seq: 0, lastAck: 0, lastProbe: 0, skip: false, trips: [], path: 'relay' });
     this.open();
   }
 
   onText(message) {
     if (message.type === 'seat') {
-      sessionStorage.setItem(this.memory, message.resume);
+      this.storage.setItem(this.memory, message.resume);
       this.seat = message.seat;
       this.emit('seat', message);
       // After a cut of the server only, the direct channel is still good.
@@ -180,6 +181,7 @@ export class ScreenLine extends Line {
     if (type === 'joined') this.#join(seat, message.id);
     if (type === 'left') this.#left(seat, message.removed);
     if (type === 'signal') this.#signal(seat, message.data);
+    if (type === 'draft') this.emit('draft', message.draft);
     if (type === 'act') this.emit('act', { seat, data: message.data });
   }
 
@@ -262,6 +264,6 @@ export class ScreenLine extends Line {
   }
 
   tell(seat, data) {
-    this.say({ type: 'tell', seat, data });
+    if (this.hands.has(seat)) this.say({ type: 'tell', seat, data });
   }
 }

@@ -17,7 +17,7 @@ export class MysqlStore {
     const store = new MysqlStore();
     store.pool = mysql.createPool({ uri: url, connectionLimit: 8, timezone: 'Z' });
     for (const table of TABLES) await store.pool.query(table);
-    for (const { id, lab } of firstLabs()) await store.pool.execute('INSERT IGNORE INTO labs (id, spec, source, created) VALUES (?, ?, ?, ?)', [id, JSON.stringify(lab), 'book', new Date()]);
+    for (const { id, lab } of firstLabs()) await store.pool.execute('REPLACE INTO labs (id, spec, source, created) VALUES (?, ?, ?, ?)', [id, JSON.stringify(lab), 'book', new Date()]);
     await store.forgetOld();
     return store;
   }

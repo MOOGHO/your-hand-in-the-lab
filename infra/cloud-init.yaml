@@ -28,6 +28,8 @@ write_files:
       EnvironmentFile=/etc/hand-lab.env
       ExecStart=/usr/local/bin/node server/index.js
       Restart=always
+      # Slower than the limit of systemd (5 starts in 10 seconds), which would leave the server off.
+      RestartSec=3
       StateDirectory=hand-lab
       NoNewPrivileges=true
       ProtectSystem=strict

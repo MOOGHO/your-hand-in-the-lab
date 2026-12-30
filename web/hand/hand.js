@@ -17,7 +17,10 @@ let mode = query.has('touch') ? 'touch' : null;
 let line = null;
 let tapToHold = false;
 let holding = null;
+let lost = false;
 let reads = false;
+// The first press says where the middle of the screen is. Asked again after "Centre" and after a lock of the phone.
+let aimed = false;
 const tracker = new HandTracker();
 const state = { x: 0, y: 0, tilt: 0, grab: false, grabCount: 0 };
 
@@ -31,6 +34,7 @@ function words() {
   $('mode').textContent = t('tapHold');
   $('finish').textContent = t('finish');
   $('ask-text').textContent = t('readBurette');
+  $('ask-c').textContent = t('foundC');
   $('ask-yes').textContent = t('send');
   $('ask-no').textContent = t('cancel');
   $('photo').firstElementChild.textContent = t('photo');
@@ -51,7 +55,9 @@ function words() {
 
 function show() {
   const item = holding && (holding === 'tap' ? t('tap') : nameOf(holding, lang));
-  $('state').textContent = item ? t('holding', { item }) : t('hold');
+  $('state').textContent = lost ? t('connecting') : !aimed && mode !== 'touch' ? t('aim') : item ? t('holding', { item }) : t('hold');
+  $('tip').hidden = lost;
+  $('pad').classList.toggle('lost', lost);
   $('pad').classList.toggle('held', state.grab);
   $('pad').setAttribute('aria-pressed', state.grab);
 }
@@ -63,7 +69,7 @@ let gravity = null;
 
 function onAngles(e) {
   if (e.alpha === null || e.beta === null || e.gamma === null) return;
-  angles = { alpha: e.alpha, beta: e.beta, gamma: e.gamma };
+  angles = { alpha: e.alpha, beta: e.beta, gamma: e.gamma, absolute: e.absolute };
 }
 
 function onGravity(e) {
@@ -86,11 +92,13 @@ function askSensors() {
 async function choose() {
   if (mode === 'touch') return;
   await askSensors();
-  for (let i = 0; i < 12 && !angles; i++) await new Promise((ok) => setTimeout(ok, 100));
-  mode = angles ? 'motion' : gravity ? 'gravity' : 'touch';
+  // Without a gyroscope, Android browsers give the compass instead, and say "absolute": gravity and the thumb are steadier.
+  for (let i = 0; i < 12 && !(angles && (gravity || !angles.absolute)); i++) await new Promise((ok) => setTimeout(ok, 100));
+  mode = angles && !(angles.absolute && gravity) ? 'motion' : gravity ? 'gravity' : 'touch';
 }
 
 function sample() {
+  if (!aimed) return;
   if (mode === 'motion') Object.assign(state, tracker.update(upFromAngles(angles), angles, state.grab));
   if (mode === 'gravity' && gravity) Object.assign(state, tracker.update(gravity, null, state.grab));
 }
@@ -101,15 +109,21 @@ function grab(on) {
   if (on === state.grab) return;
   state.grab = on;
   if (on) state.grabCount = (state.grabCount + 1) & 0xff;
-  navigator.vibrate?.(on ? 18 : 8);
+  navigator.vibrate?.(8);
   show();
 }
 
 const pad = $('pad');
 let finger = null;
+let borrowed = false;
 
 pad.addEventListener('pointerdown', (e) => {
   if (finger !== null) return;
+  if (!aimed && mode !== 'touch') {
+    aimed = true;
+    tracker.recentre();
+    return show();
+  }
   finger = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, before: { x: state.x, y: state.y, thumb: tracker.thumb } };
   try {
     pad.setPointerCapture(e.pointerId);
@@ -117,6 +131,7 @@ pad.addEventListener('pointerdown', (e) => {
   if (mode === 'touch' && e.pointerType === 'mouse') moveMouse(e);
   if (tapToHold) grab(!state.grab);
   else grab(true);
+  if (borrowed) setHold(borrowed = false);
 });
 pad.addEventListener('pointermove', (e) => {
   if (mode === 'touch' && e.pointerType === 'mouse') return moveMouse(e);
@@ -137,7 +152,7 @@ pad.addEventListener('pointerup', (e) => {
 pad.addEventListener('pointercancel', (e) => {
   if (finger?.id !== e.pointerId) return;
   finger = null;
-  if (state.grab && !tapToHold) setHold(true);
+  if (state.grab && !tapToHold) setHold(borrowed = true);
 });
 pad.addEventListener('contextmenu', (e) => e.preventDefault());
 
@@ -182,24 +197,30 @@ $('mode').onclick = () => {
   if (!tapToHold) grab(false);
 };
 $('centre').onclick = () => {
-  tracker.recentre();
   if (mode === 'touch') {
     Object.assign(state, { x: 0, y: 0 });
     setTilt(0);
-  }
+  } else rest();
 };
+// The pupil looks at the phone to find this button, so its pose is not the pose of the work: the next press will tell.
+function rest() {
+  aimed = false;
+  grab(false);
+  show();
+}
 
 // --- Finishing -----------------------------------------------------------------------
 
 $('finish').onclick = () => {
-  if (!reads) return line.act({ kind: 'finish' });
-  $('reading').value = '';
+  $('ask-text').textContent = t(reads ? 'readBurette' : 'finish');
+  for (const id of ['reading', 'ask-c', 'found']) $(id).hidden = !reads;
+  $('reading').value = $('found').value = '';
   $('ask').showModal();
 };
 $('ask').addEventListener('close', () => {
   if ($('ask').returnValue !== 'yes') return;
-  const reading = Number.parseFloat($('reading').value.replace(',', '.'));
-  line.act({ kind: 'finish', ...(Number.isFinite(reading) && { reading }) });
+  const [reading, found] = ['reading', 'found'].map((id) => Number.parseFloat($(id).value.replace(',', '.')));
+  line.act({ kind: 'finish', ...(Number.isFinite(reading) && { reading }), ...(Number.isFinite(found) && { found }) });
 });
 
 // The photo is redrawn at a smaller size: this also removes the hidden data (place, date, phone).
@@ -215,10 +236,9 @@ $('photo').querySelector('input').addEventListener('change', async (e) => {
     canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
     const image = canvas.toDataURL('image/jpeg', 0.86).split(',')[1];
     const answer = await fetch('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json', 'x-room': room, 'x-secret': secret }, body: JSON.stringify({ image }) });
-    const draft = await answer.json();
-    line.act({ kind: 'draft', draft: answer.ok ? draft : { error: draft.error } });
-  } catch (error) {
-    line.act({ kind: 'draft', draft: { error: error.message } });
+    if (!answer.ok) line.act({ kind: 'unread' });
+  } catch {
+    line.act({ kind: 'unread' });
   }
 });
 
@@ -231,32 +251,40 @@ async function stayAwake() {
   } catch {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || !line) return;
+  if (!line) return;
+  // The sensors stop now, and may start again from another direction.
+  if (document.hidden) return mode !== 'touch' && rest();
   stayAwake();
   // After a long sleep some phones keep a dead connection: a reload gives back the same hand.
   setTimeout(() => line.socket.readyState !== 1 && location.reload(), 3500);
 });
 
 function connect() {
-  line = new PhoneLine(room, secret, { direct: !query.has('relay') });
+  // Two simulators in one browser are two hands; two scans of one phone are one.
+  line = new PhoneLine(room, secret, { direct: !query.has('relay'), memory: query.has('touch') ? sessionStorage : localStorage });
   window.handLine = line;
   line.addEventListener('seat', ({ detail }) => {
     document.documentElement.style.setProperty('--glove', GLOVES[detail.seat - 1]);
-    pad.classList.remove('lost');
+    if (lost) navigator.vibrate?.(35);
+    lost = false;
+    show();
   });
   line.addEventListener('line', ({ detail }) => {
-    pad.classList.add('lost');
-    if (detail.code === 4001 || detail.code === 4003) {
+    if (!lost) navigator.vibrate?.([60, 80, 60]);
+    lost = true;
+    show();
+    if ([4001, 4003, 4004].includes(detail.code)) {
       $('play').hidden = true;
       $('photo').hidden = true;
       $('welcome').hidden = false;
       $('open').hidden = true;
-      $('w-error').textContent = t('noRoom');
+      $('w-error').textContent = t(detail.code === 4004 ? 'roomFull' : 'noRoom');
     }
   });
   line.addEventListener('tell', ({ detail }) => {
     if ('holds' in detail && holding !== detail.holds) {
       holding = detail.holds;
+      if (holding) navigator.vibrate?.(35);
       show();
     }
     if (detail.buzz) navigator.vibrate?.(detail.buzz);
@@ -272,6 +300,8 @@ function connect() {
     const now = performance.now();
     useKeys((now - last) / 1000);
     last = now;
+    // A hidden page still has one timer per second: its old pose would let the liquid flow by jerks.
+    if (document.hidden) return;
     sample();
     line.pose(state);
   }, 1000 / 60);
@@ -295,6 +325,7 @@ $('open').onclick = async () => {
   $('play').hidden = false;
   words();
   connect();
+  show();
 };
 
 if (!room || !secret) {

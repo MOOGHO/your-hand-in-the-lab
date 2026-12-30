@@ -7,6 +7,8 @@ import https from 'node:https';
 import { networkInterfaces } from 'node:os';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import QRCode from 'qrcode';
 import { WebSocketServer } from 'ws';
 import { AiError, aiUsage, countCall } from './ai.js';
@@ -20,10 +22,12 @@ import { checkLab, needsTeacher } from '../shared/lab.js';
 import { MISTAKES } from '../shared/messages.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png' };
-const PUBLIC = [['/shared/', 'shared'], ['/samples/', 'samples'], ['/vendor/three/', 'node_modules/three/build'], ['/', 'web']];
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.png': 'image/png',
+  '.wasm': 'application/wasm', '.data': 'application/octet-stream', '.tflite': 'application/octet-stream', '.binarypb': 'application/octet-stream' };
+const PUBLIC = [['/shared/', 'shared'], ['/samples/', 'samples'], ['/vendor/three/', 'node_modules/three/build'], ['/vendor/hands/', 'node_modules/@mediapipe/hands'], ['/', 'web']];
 const SAMPLES = ['titration-fr', 'dilution-en', 'titration-ar', 'hostile-fr'];
-const MAX_BODY = 7 * 1024 * 1024;
+const MAX_BODY = 16 * 1024;
+const MAX_PHOTO = 7 * 1024 * 1024;
 
 // Every address of this PC that a phone could use, the most likely first.
 async function lanAddresses() {
@@ -43,7 +47,7 @@ async function lanAddresses() {
   return [...new Set([...first, ...all, '127.0.0.1'])];
 }
 
-const addresses = await lanAddresses();
+let addresses = await lanAddresses();
 const lan = addresses[0];
 const store = config.databaseUrl ? await (await import('./store-mysql.js')).MysqlStore.open(config.databaseUrl) : new Store(config.database);
 const memory = config.redisUrl ? await (await import('./rooms-redis.js')).roomMemory(config.redisUrl) : null;
@@ -64,10 +68,10 @@ function tooMany(kind, address, perMinute) {
 const clientAddress = (req) => (config.behindProxy && req.headers['x-forwarded-for']?.split(',').at(-1).trim()) || req.socket.remoteAddress;
 
 const HEADERS = {
-  'content-security-policy': "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+  'content-security-policy': "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' wss: ws:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
-  'permissions-policy': 'accelerometer=(self), gyroscope=(self), magnetometer=(self), camera=(), microphone=(), geolocation=()',
+  'permissions-policy': 'accelerometer=(self), gyroscope=(self), magnetometer=(self), camera=(self), microphone=(), geolocation=()',
 };
 
 function reply(res, status, body) {
@@ -82,12 +86,12 @@ class HttpError extends Error {
   }
 }
 
-async function body(req) {
+async function body(req, max = MAX_BODY) {
   const parts = [];
   let size = 0;
   for await (const part of req) {
     size += part.length;
-    if (size > MAX_BODY) throw new HttpError(413, 'too large');
+    if (size > max) throw new HttpError(413, 'too large');
     parts.push(part);
   }
   try {
@@ -121,6 +125,12 @@ function memberOnly(req) {
   return room;
 }
 
+const isMistake = (m) => Object.hasOwn(MISTAKES, m?.code);
+
+// The phones share a small part of the calls of their room, and one address never takes the day of all the schools.
+const spend = (room, req) => () => countCall([room.code, config.ai.perRoom], [clientAddress(req), config.ai.perAddress],
+  ...(rooms.owned(room.code, req.headers['x-owner']) ? [] : [[`${room.code}|phones`, config.ai.perPhones]]));
+
 function language(value) {
   return languages.includes(value) ? value : 'en';
 }
@@ -132,6 +142,12 @@ const API = {
 
   'POST /api/rooms': async (req) => {
     if (tooMany('room', clientAddress(req), 20)) throw new HttpError(429, 'wait a minute');
+    // The Wi-Fi or the hotspot may have been started after the server.
+    const now = await lanAddresses();
+    if (secure && now.join() !== addresses.join()) {
+      addresses = now;
+      secure.setSecureContext(await certificate());
+    }
     const room = rooms.create();
     const host = req.headers.host ?? '';
     // A screen opened on "localhost" must still show addresses that a phone can open.
@@ -146,18 +162,21 @@ const API = {
   'POST /api/explain': async (req) => {
     const room = screenOnly(req);
     const { mistake, lab, lang } = await body(req);
-    if (checkLab(lab).length || typeof mistake?.code !== 'string') throw new HttpError(400, 'bad request');
-    countCall(room.code);
-    return explain(mistake, lab, language(lang));
+    if (checkLab(lab).length || !isMistake(mistake)) throw new HttpError(400, 'bad request');
+    // The facts of a mistake are numbers: a text would go to the AI and to the screen.
+    const facts = Object.fromEntries(Object.entries(mistake).filter(([, value]) => typeof value === 'number'));
+    return explain({ ...facts, code: mistake.code }, lab, language(lang), spend(room, req));
   },
 
   'POST /api/attempts': async (req) => {
     const room = screenOnly(req);
+    if (tooMany('attempt', clientAddress(req), 60)) throw new HttpError(429, 'wait a minute');
     const { seat, lab, mistakes, seconds } = await body(req);
     const known = [...room.seats.values()].find((s) => s.number === seat);
     if (!Array.isArray(mistakes) || mistakes.length > 20 || !known) throw new HttpError(400, 'bad request');
-    const clean = mistakes.map((m) => ({ code: String(m.code).slice(0, 30) }));
-    await store.addAttempt({ room: room.code, seat: known.id, lab: String(lab).slice(0, 60), mistakes: clean, seconds: Math.min(36000, Math.max(0, Math.round(seconds) || 0)) });
+    // Only the words of the code are written: no field can receive a name.
+    const clean = mistakes.filter(isMistake).map(({ code }) => ({ code }));
+    await store.addAttempt({ room: room.code, seat: known.id, lab: /^[\w-]{1,60}$/.test(lab) ? lab : '', mistakes: clean, seconds: Math.min(36000, Math.max(0, Math.round(seconds) || 0)) });
     return { ok: true };
   },
 
@@ -166,27 +185,30 @@ const API = {
     const { seat, previous, mistakes } = await body(req);
     const known = [...room.seats.values()].find((s) => s.number === seat);
     // The robot student has no seat: only its last lab counts.
-    const history = known ? await store.history(room.code, known.id) : [mistakes ?? []].flat().slice(0, 20).filter((m) => MISTAKES[m?.code]).map(({ code }) => ({ code }));
-    countCall(room.code);
-    return { ...(await nextLab(history, previous && !checkLab(previous).length ? previous : null, Date.now() % 1e9)), history: history.length };
+    const history = known ? await store.history(room.code, known.id) : [mistakes ?? []].flat().slice(0, 20).filter(isMistake).map(({ code }) => ({ code }));
+    return { ...(await nextLab(history, previous && !checkLab(previous).length ? previous : null, Date.now() % 1e9, spend(room, req))), history: history.length };
   },
 
   // Reading a sheet is allowed to everybody in the room; only a teacher can make it a lab.
   'POST /api/scan': async (req) => {
     const room = memberOnly(req);
-    const { image, sample } = await body(req);
+    const { image, sample } = await body(req, MAX_PHOTO);
     const bytes = SAMPLES.includes(sample) ? await readFile(join(ROOT, 'samples', `${sample}.jpg`)) : Buffer.from(String(image ?? ''), 'base64');
     if (bytes.length < 1000 || bytes.length > 5e6 || bytes[0] !== 0xff || bytes[1] !== 0xd8) throw new HttpError(400, 'a JPEG photo under 5 MB is needed');
-    countCall(room.code);
+    spend(room, req)();
     const { answer, recorded, model, date, ms } = await readSheet(bytes.toString('base64'), createHash('sha256').update(bytes).digest('hex'));
-    return { printed: answer, ...draftFrom(answer), recorded: Boolean(recorded), model, date, ms };
+    const draft = { printed: answer, ...draftFrom(answer), recorded: Boolean(recorded), model, date, ms };
+    if (rooms.owned(room.code, req.headers['x-owner'])) return draft;
+    // The screen only believes the server: a phone could write anything in a draft.
+    rooms.show(room, draft);
+    return { ok: true };
   },
 
   'POST /api/reaction': async (req) => {
     const room = screenOnly(req);
     const { a, b } = await body(req);
     if (!a || !b) throw new HttpError(400, 'two products are needed');
-    countCall(room.code);
+    spend(room, req)();
     const { answer, recorded, model } = await askReaction(a, b);
     return { ...labFromReaction(answer, [a, b]), recorded: Boolean(recorded), model };
   },
@@ -202,7 +224,11 @@ const API = {
   },
 };
 
-async function file(path, res) {
+// The libraries never change while the server runs, and the eyes of the camera weigh 16 MB: compressed once, then kept.
+const libraries = new Map();
+const library = (target) => libraries.get(target) ?? libraries.set(target, readFile(target).then(promisify(gzip)).then((data) => ({ data, tag: `"${createHash('sha256').update(data).digest('hex').slice(0, 20)}"` }))).get(target);
+
+async function file(path, req, res) {
   for (const [prefix, folder] of PUBLIC) {
     if (!path.startsWith(prefix)) continue;
     const base = join(ROOT, folder);
@@ -210,10 +236,17 @@ async function file(path, res) {
     if (target !== base && !target.startsWith(base + sep)) break;
     if (path.endsWith('/')) target = join(target, 'index.html');
     if (!TYPES[extname(target)]) break;
+    const headers = { ...HEADERS, 'content-type': TYPES[extname(target)], 'cache-control': 'no-cache' };
     try {
-      const data = await readFile(target);
-      res.writeHead(200, { ...HEADERS, 'content-type': TYPES[extname(target)], 'cache-control': prefix === '/vendor/three/' ? 'max-age=86400' : 'no-cache' });
-      return res.end(data);
+      if (!prefix.startsWith('/vendor/') || !/gzip/.test(req.headers['accept-encoding'])) {
+        const data = await readFile(target);
+        res.writeHead(200, headers);
+        return res.end(data);
+      }
+      const { data, tag } = await library(target);
+      const known = req.headers['if-none-match'] === tag;
+      res.writeHead(known ? 304 : 200, { ...headers, 'cache-control': 'max-age=86400', 'content-encoding': 'gzip', etag: tag });
+      return res.end(known ? undefined : data);
     } catch {
       break;
     }
@@ -228,23 +261,26 @@ async function handle(req, res) {
       res.writeHead(302, { location: '/screen/' });
       return res.end();
     }
-    if (!pathname.startsWith('/api/')) return await file(pathname, res);
+    if (!pathname.startsWith('/api/')) return await file(pathname, req, res);
     const route = API[`${req.method} ${pathname}`];
     if (!route) throw new HttpError(404, 'not found');
     reply(res, 200, await route(req));
   } catch (e) {
     if (e instanceof HttpError) return reply(res, e.status, { error: e.message });
     if (e instanceof AiError) return reply(res, e.message === 'quota' ? 429 : 503, { error: `AI: ${e.message}` });
-    if (e instanceof URIError) return reply(res, 400, { error: 'bad address' });
+    if (e instanceof URIError || e.code === 'ERR_INVALID_URL') return reply(res, 400, { error: 'bad address' });
     console.error(e);
     reply(res, 500, { error: 'server error' });
   }
 }
 
 function upgrade(req, socket, head) {
-  const { pathname } = new URL(req.url, 'http://x');
+  // Node takes its own listener away here: without this one, a line that is cut stops the server.
+  socket.on('error', () => socket.destroy());
+  let pathname = null;
   let origin = null;
   try {
+    pathname = new URL(req.url, 'http://x').pathname;
     origin = new URL(req.headers.origin).host;
   } catch {}
   const allowed = origin && (origin === req.headers.host || config.origins.includes(origin));
@@ -253,19 +289,19 @@ function upgrade(req, socket, head) {
     return;
   }
   socket.setNoDelay(true);
-  wss.handleUpgrade(req, socket, head, (ws) => rooms.connect(ws, clientAddress(req)));
+  wss.handleUpgrade(req, socket, head, (ws) => rooms.connect(ws, clientAddress(req), req.socket.localAddress));
 }
 
 // Phones only open their motion sensors on HTTPS. On the classroom PC, we make a certificate for its own address.
 async function certificate() {
   if (process.env.TLS_CERT) return { cert: readFileSync(process.env.TLS_CERT), key: readFileSync(process.env.TLS_KEY) };
   const folder = join(ROOT, 'certs');
-  const name = createHash('sha256').update(addresses.join()).digest('hex').slice(0, 12);
+  const name = createHash('sha256').update(`2|${addresses.join()}`).digest('hex').slice(0, 12);
   const [cert, key] = [join(folder, `${name}.crt`), join(folder, `${name}.key`)];
   if (!existsSync(cert)) {
     const { generate } = await import('selfsigned');
     const altNames = [{ type: 2, value: 'localhost' }, ...addresses.map((ip) => ({ type: 7, ip }))];
-    const pems = await generate([{ name: 'commonName', value: lan }], { keySize: 2048, algorithm: 'sha256', notAfterDate: new Date(Date.now() + 360 * 86400000), extensions: [{ name: 'subjectAltName', altNames }] });
+    const pems = await generate([{ name: 'commonName', value: addresses[0] }], { keySize: 2048, algorithm: 'sha256', notAfterDate: new Date(Date.now() + 360 * 86400000), extensions: [{ name: 'keyUsage', digitalSignature: true, keyEncipherment: true, critical: true }, { name: 'extKeyUsage', serverAuth: true }, { name: 'subjectAltName', altNames }] });
     mkdirSync(folder, { recursive: true });
     writeFileSync(cert, pems.cert);
     writeFileSync(key, pems.private, { mode: 0o600 });
@@ -282,6 +318,7 @@ if (!config.behindProxy) {
   await new Promise((ok) => secure.listen(config.port, config.host, ok));
 }
 
+setInterval(() => rooms.beat(), 15000).unref();
 setInterval(() => {
   rooms.sweep();
   const minute = Math.floor(Date.now() / 60000);

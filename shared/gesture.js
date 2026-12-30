@@ -49,16 +49,24 @@ export function pose(up, angles, c) {
 
 const YAW_RANGE = 26 * D;
 const PITCH_RANGE = 20 * D;
+
 // Nobody turns the wrist exactly around the aiming line, so turning also moves the aim, by up to 6 cm.
 // While an object is held, the position leaves the aim from 6 degrees of roll, and is anchored from 18 degrees.
-const TURN_STARTS = 6 * D;
-const TURN_ENDS = 18 * D;
+export class Anchor {
+  #point = null;
+
+  at({ x, y }, degrees, holding) {
+    const turn = holding ? Math.max(0, Math.min(1, (Math.abs(degrees) - 6) / 12)) : 0;
+    if (!this.#point || turn === 0) this.#point = { x, y };
+    return { x: x + (this.#point.x - x) * turn, y: y + (this.#point.y - y) * turn };
+  }
+}
 
 // Keeps the state that a single reading cannot give: continuous roll, anchored position while pouring.
 export class HandTracker {
   #centre = null;
   #roll = 0;
-  #anchor = null;
+  #anchor = new Anchor();
   #aim = { x: 0, y: 0 };
   thumb = 0;
   x = 0;
@@ -76,15 +84,13 @@ export class HandTracker {
       this.thumb = 0;
     }
     const p = pose(up, angles, this.#centre);
-    if (p.valid) this.#roll += wrap(p.roll - this.#roll);
+    // The turns are counted only while something is held: an empty hand that went all the way round is upright again.
+    if (p.valid) this.#roll = holding ? this.#roll + wrap(p.roll - this.#roll) : p.roll;
     const clamp = (v) => Math.max(-1.15, Math.min(1.15, v));
     if (p.yaw === null) this.#aim.x = clamp(this.thumb);
     else if (p.valid) this.#aim.x = clamp(p.yaw / YAW_RANGE);
     this.#aim.y = clamp(p.pitch / PITCH_RANGE);
-    const turn = holding ? Math.max(0, Math.min(1, (Math.abs(this.#roll) - TURN_STARTS) / (TURN_ENDS - TURN_STARTS))) : 0;
-    if (!this.#anchor || turn === 0) this.#anchor = { ...this.#aim };
-    this.x = this.#aim.x + (this.#anchor.x - this.#aim.x) * turn;
-    this.y = this.#aim.y + (this.#anchor.y - this.#aim.y) * turn;
+    Object.assign(this, this.#anchor.at(this.#aim, this.#roll / D, holding));
     return { x: this.x, y: this.y, tilt: this.#roll / D };
   }
 }

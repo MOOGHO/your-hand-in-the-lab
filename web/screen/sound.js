@@ -43,6 +43,12 @@ export class Sound {
     this.tone(900, 1700, 0.09, 0.08);
   }
 
+  // Three rising notes for a lab without mistake, one low note for the others.
+  end(perfect) {
+    if (!perfect) return this.tone(330, 262, 0.5, 0.06);
+    [523, 659, 784].forEach((f, i) => setTimeout(() => this.tone(f, f, 0.5, 0.06), i * 140));
+  }
+
   clink() {
     this.tone(2600, 2300, 0.12, 0.035);
   }

@@ -20,6 +20,9 @@ export async function openPair(browser, server, { lab = 'titration-hcl', phone =
   await hand.until(`document.querySelector('#open')?.textContent`);
   await hand.run(`${pointAt(0, 23)}; window.keep = setInterval(() => ${pointAt(0, 23)}, 50); document.querySelector('#open').click()`);
   await hand.until('window.handLine?.seat');
+  // The first press says where the middle of the screen is.
+  await touch(hand, true);
+  await touch(hand, false);
   await hand.run('clearInterval(window.keep)');
   return { screen, hand };
 }

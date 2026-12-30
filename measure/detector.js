@@ -11,7 +11,7 @@ const PLANS = {
   titration: {
     NO_GOGGLES: { noGoggles: true }, PIPETTE_IN_BOTTLE: { fromBottle: true }, NOT_MEASURED: { direct: true }, WRONG_VOLUME: { wrongVolume_mL: -2 },
     NO_INDICATOR: { noIndicator: true }, WRONG_INDICATOR: { wrongIndicator: true }, INDICATOR_LATE: { lateIndicator: true }, TOO_MUCH_INDICATOR: { drops: 12 },
-    OVERSHOOT: { extra_mL: 1.2 }, STOPPED_EARLY: { missing_mL: 1.5 }, MISREAD: { misread_mL: 1 }, SPILL: { spill_mL: 4 },
+    OVERSHOOT: { extra_mL: 1.2 }, STOPPED_EARLY: { missing_mL: 1.5 }, MISREAD: { misread_mL: 0.15 }, MISREAD_SCALE: { misread_mL: 1 }, WRONG_RESULT: { found: 0.01 }, SPILL: { spill_mL: 4 },
   },
   dilution: { NO_GOGGLES: { noGoggles: true }, PIPETTE_IN_BOTTLE: { fromBottle: true }, NOT_MEASURED: { direct: true }, WRONG_VOLUME: { wrongVolume_mL: 2 }, OVER_LINE: { extra_mL: 3 }, UNDER_LINE: { missing_mL: 4 } },
   mix: { NO_GOGGLES: { noGoggles: true }, NOT_MEASURED: { direct: true }, WRONG_VOLUME: { wrongVolume_mL: 3 }, SPILL: { spill_mL: 4 } },

@@ -14,6 +14,15 @@ export function isKnownReaction(lab) {
     && ((k.a.formula === lab.a.formula && k.b.formula === lab.b.formula) || (k.a.formula === lab.b.formula && k.b.formula === lab.a.formula)));
 }
 
+// CO3^2- first takes one H+ and gives HCO3^-: the gas needs a second one. Then the water keeps up to 0.034 mol/L of CO2.
+function dissolvedCO2({ a, b, reaction }) {
+  const mmol = (formula) => [a, b].reduce((sum, s) => sum + s.c * s.mL * (s.ions.find((i) => i.formula === formula)?.coef ?? 0), 0);
+  const isBase = ({ formula }) => ['CO3^2-', 'HCO3^-'].includes(formula);
+  const base = reaction.reactants.find(isBase)?.formula;
+  const acid = mmol(reaction.reactants.find((r) => !isBase(r))?.formula);
+  return Math.min(mmol(base), acid - (base === 'CO3^2-' ? mmol(base) : 0)) / (a.mL + b.mL);
+}
+
 // Returns the list of problems, empty when the lab can be played.
 export function checkLab(lab) {
   const problems = [];
@@ -59,6 +68,7 @@ export function checkLab(lab) {
     const present = new Set([...lab.a.ions, ...lab.b.ions].map((i) => i.formula));
     for (const { formula } of lab.reaction.reactants ?? []) need(present.has(formula), `${formula} is in neither solution`);
     need(['precipitate', 'gas', 'colour'].includes(lab.effect?.kind), 'unknown effect');
+    need(!lab.reaction.products?.some((p) => p.formula === 'CO2') || dissolvedCO2(lab) > 0.04, 'no bubble: more acid is needed, or less water');
   } else problems.push('unknown type of lab');
   return problems;
 }
@@ -66,8 +76,10 @@ export function checkLab(lab) {
 // True when a teacher must read the lab before a student plays it.
 export const needsTeacher = (lab) => Boolean(lab.scanned) || (lab.type === 'mix' && !isKnownReaction(lab));
 
-export function mixLab(id, { cA = 0.1, cB = 0.1, a = 10, b = 10 } = {}) {
+export function mixLab(id, { cA, cB, a = 10, b = 10 } = {}) {
   const k = KNOWN.find((r) => r.id === id);
   if (!k) return null;
+  cA ??= k.c[0];
+  cB ??= k.c[1];
   return { type: 'mix', known: id, a: { ...k.a, c: cA, mL: a }, b: { ...k.b, c: cB, mL: b }, reaction: k.reaction, effect: k.effect };
 }

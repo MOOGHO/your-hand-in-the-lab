@@ -1,8 +1,8 @@
 {
  "date": "2026-12-30",
  "summary": {
-  "mistakesMadeOnPurpose": 402,
-  "found": "402/402 (100 %, 95 % interval 99 % to 100 %)",
+  "mistakesMadeOnPurpose": 438,
+  "found": "438/438 (100 %, 95 % interval 99 % to 100 %)",
   "carefulPlays": {
    "tremor 0.0, reaction 0.15 s": "10/10 without mistake {}",
    "tremor 0.2, reaction 0.20 s": "10/10 without mistake {}",
@@ -15,9 +15,9 @@
    "tremor 2": "30/30 without mistake {}",
    "tremor 3": "30/30 without mistake {}",
    "tremor 4": "16/30 without mistake {\"FAST_NEAR_END\":2,\"TOO_MUCH_INDICATOR\":2,\"WRONG_VOLUME\":15}",
-   "tremor 6": "1/30 without mistake {\"PIPETTE_IN_BOTTLE\":14,\"WRONG_VOLUME\":36,\"FAST_NEAR_END\":3,\"SPILL\":3,\"WRONG_INDICATOR\":1,\"TOO_MUCH_INDICATOR\":2,\"OVER_LINE\":1}"
+   "tremor 6": "6/30 without mistake {\"FAST_NEAR_END\":3,\"WRONG_VOLUME\":36,\"TOO_MUCH_INDICATOR\":3,\"SPILL\":5,\"OVERSHOOT\":1,\"OVER_LINE\":1}"
   },
-  "playsWithASecondMistake": "11/402"
+  "playsWithASecondMistake": "11/438"
  },
  "seen": {
   "NO_GOGGLES": {
@@ -57,6 +57,14 @@
    "seen": 18
   },
   "MISREAD": {
+   "made": 18,
+   "seen": 18
+  },
+  "MISREAD_SCALE": {
+   "made": 18,
+   "seen": 18
+  },
+  "WRONG_RESULT": {
    "made": 18,
    "seen": 18
   },

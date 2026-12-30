@@ -14,6 +14,7 @@
     "report": "node measure/report.js"
   },
   "dependencies": {
+    "@mediapipe/hands": "0.4.1675469240",
     "mysql2": "^3.27.0",
     "qrcode": "^1.5.4",
     "redis": "^6.4.0",

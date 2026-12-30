@@ -242,7 +242,10 @@ export class Bench {
     // It cannot cross the wall of a glass: once dipped, it leaves by the top, even if the hand slides next door.
     const inside = this.items.get(item.inside);
     if (inside && tip >= mouthOf(inside).y) item.inside = null;
-    const target = item.inside ? inside : this.#under(item, item.x, { source: true });
+    const near = item.inside ? inside : this.#under(item, item.x, { source: true });
+    if (near && tip >= mouthOf(near).y) item.over = near.id;
+    // A bottle is closed on its sides: the pipette must first be above its neck.
+    const target = near?.kind === 'bottle' && item.over !== near.id ? null : near;
     const valve = Math.abs(item.tilt);
     item.tilt = Math.sign(item.tilt) * Math.min(14, valve / 5);
     if (target && this.assist) item.x += (target.x - item.x) * 0.85;
@@ -396,8 +399,9 @@ export class Bench {
   }
 
   // reading: the number of mL that the student read on the burette, if any.
-  finish({ reading } = {}) {
-    this.finished ??= assess(this, reading);
+  // reading: volume read on the burette, in mL. found: concentration calculated by the student, in mol/L.
+  finish({ reading, found } = {}) {
+    this.finished ??= assess(this, reading, found);
     return this.finished;
   }
 }
@@ -462,7 +466,7 @@ const round = (x, n = 2) => Number(x.toFixed(n));
 
 // Compares what is on the bench with what the lab asked. Each mistake carries its facts:
 // the sentence shown to the student may use these numbers and no others.
-export function assess(bench, reading) {
+export function assess(bench, reading, found) {
   const { lab } = bench;
   const mistakes = [];
   const add = (code, facts = {}) => mistakes.push({ code, ...facts });
@@ -494,7 +498,12 @@ export function assess(bench, reading) {
       if (gap < -lab.tolerance_mL) add('STOPPED_EARLY', { ...facts, missing_mL: round(-gap) });
     }
     if (bench.has('FAST_NEAR_END')) add('FAST_NEAR_END');
-    if (Number.isFinite(reading) && Math.abs(reading - added) > 0.1) add('MISREAD', { read_mL: round(reading), poured_mL: round(added) });
+    if (Number.isFinite(reading) && Math.abs(reading - added) > 0.1) add(Math.abs(reading - added) > 0.25 ? 'MISREAD_SCALE' : 'MISREAD', { read_mL: round(reading), poured_mL: round(added) });
+    if (Number.isFinite(reading) && Number.isFinite(found)) {
+      // Only the calculation is checked here, with the volume that the student read.
+      const right = (lab.analyte.c * reading) / equivalenceVolume({ analyte: lab.analyte.product, analyteC: lab.analyte.c, analyteV: lab.analyte.mL, titrant: lab.titrant.product, titrantC: lab.titrant.c });
+      if (Math.abs(found - right) > 0.05 * right) add('WRONG_RESULT', { found_c: found, right_c: Number(right.toPrecision(3)) });
+    }
     result = { taken_mL: round(taken), added_mL: round(added), equivalence_mL: round(expected), pH: round(bench.pH('flask')) };
   }
 

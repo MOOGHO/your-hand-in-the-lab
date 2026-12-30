@@ -4,6 +4,7 @@ import { Bench, GLASS, spillAngle } from '../shared/bench.js';
 import { canBeFinished, play, Student } from '../shared/bot.js';
 import { checkLab, isKnownReaction, mixLab, needsTeacher } from '../shared/lab.js';
 import { KNOWN } from '../shared/known.js';
+import { pH } from '../shared/chem.js';
 
 const TITRATION = { type: 'titration', analyte: { product: 'HCl', c: 0.1, mL: 20 }, titrant: { product: 'NaOH', c: 0.1 }, tolerance_mL: 0.2 };
 const DILUTION = { type: 'dilution', product: 'CuSO4', stock_c: 0.5, target_c: 0.05, final_mL: 100 };
@@ -25,12 +26,19 @@ test('each mistake made on purpose is named', () => {
     [TITRATION, { noGoggles: true }, 'NO_GOGGLES'], [TITRATION, { extra_mL: 1.5 }, 'OVERSHOOT'], [TITRATION, { missing_mL: 2 }, 'STOPPED_EARLY'],
     [TITRATION, { noIndicator: true }, 'NO_INDICATOR'], [TITRATION, { lateIndicator: true }, 'INDICATOR_LATE'], [TITRATION, { drops: 9 }, 'TOO_MUCH_INDICATOR'],
     [TITRATION, { wrongVolume_mL: -3 }, 'WRONG_VOLUME'], [TITRATION, { direct: true }, 'NOT_MEASURED'], [TITRATION, { fromBottle: true }, 'PIPETTE_IN_BOTTLE'],
-    [TITRATION, { spill_mL: 3 }, 'SPILL'], [TITRATION, { misread_mL: 0.5 }, 'MISREAD'],
+    [TITRATION, { spill_mL: 3 }, 'SPILL'], [TITRATION, { misread_mL: 0.15 }, 'MISREAD'], [TITRATION, { misread_mL: 0.5 }, 'MISREAD_SCALE'], [TITRATION, { found: 0.2 }, 'WRONG_RESULT'],
     [{ ...TITRATION, analyte: { product: 'CH3COOH', c: 0.1, mL: 20 } }, { wrongIndicator: true }, 'WRONG_INDICATOR'],
     [DILUTION, { extra_mL: 3 }, 'OVER_LINE'], [DILUTION, { missing_mL: 4 }, 'UNDER_LINE'], [DILUTION, { spill_mL: 3 }, 'SPILL'],
     [mixLab('silver-chloride'), { wrongVolume_mL: 3 }, 'WRONG_VOLUME'], [mixLab('silver-chloride'), { direct: true }, 'NOT_MEASURED'],
   ];
   for (const [lab, plan, code] of cases) assert.ok(codes(play(lab, { plan })).includes(code), `${JSON.stringify(plan)} should give ${code}, got ${codes(play(lab, { plan }))}`);
+});
+
+test('the calculated concentration is checked with the reading of the student', () => {
+  // Two protons: 10 mL of H2SO4 and 20 mL of NaOH 0.1 mol/L give 0.1 mol/L.
+  const lab = { ...TITRATION, analyte: { product: 'H2SO4', c: 0.1, mL: 10 } };
+  assert.ok(!codes(play(lab, { plan: { found: 0.1 } })).includes('WRONG_RESULT'));
+  assert.ok(codes(play(lab, { plan: { found: 0.2 } })).includes('WRONG_RESULT'));
 });
 
 test('no liquid appears or disappears', () => {
@@ -89,6 +97,33 @@ test('a pipette inside a glass does not cross its wall', () => {
   assert.ok(bench.has('PIPETTE_IN_BOTTLE'));
 });
 
+// A pupil with goggles, 45 mL in the small beaker, and a pipette moved from point to point: [x, y, tilt, seconds].
+function withPipette(lab, path) {
+  const bench = new Bench(lab);
+  bench.goggles = true;
+  const product = lab.product ?? lab.analyte.product;
+  Object.assign(bench.items.get('small'), { volume: 45, contents: { [product]: 45 * (lab.stock_c ?? lab.analyte.c), '~a': 45 } });
+  const hand = { id: 1, x: -11, y: 25, tilt: 0, grab: true, grabCount: 1 };
+  bench.step(0.1, [hand]);
+  for (const [x, y, tilt, seconds] of path) {
+    const from = { ...hand };
+    const n = Math.round(seconds * 60);
+    for (let i = 1; i <= n; i++) {
+      const k = Math.min(1, i / 20);
+      Object.assign(hand, { x: from.x + (x - from.x) * k, y: from.y + (y - from.y) * k, tilt: from.tilt + (tilt - from.tilt) * k });
+      bench.step(1 / 60, [{ ...hand }]);
+    }
+  }
+  return bench;
+}
+
+test('a pipette never enters a bottle through its side', () => {
+  // The hand slides by 7 cm in the beaker, then goes up: the liquid of the bottle is higher than the rim of the beaker.
+  const bench = withPipette(TITRATION, [[-20, 38, 0, 0.5], [-20, 22.6, 0, 3], [-27, 22.6, 0, 0.5], [-27, 40, 0, 0.6]]);
+  assert.ok(bench.items.get('pipette').volume > 8);
+  assert.ok(!bench.has('PIPETTE_IN_BOTTLE') && !bench.poured['stock>pipette']);
+});
+
 test('two hands cannot hold the same object', () => {
   const bench = new Bench(TITRATION);
   const at = (id) => ({ id, x: -31, y: 7, tilt: 0, grab: true, grabCount: 1 });
@@ -117,6 +152,15 @@ test('every known reaction is balanced, playable and finished by the robot', () 
     assert.ok(isKnownReaction(lab) && !needsTeacher(lab), id);
     assert.ok(canBeFinished(lab), id);
   }
+});
+
+test('a lab of carbon dioxide really gives a gas', () => {
+  // With 1 mmol of HCl and 1 mmol of Na2CO3 the pH is 8.3: only HCO3- is made, and no bubble.
+  const poor = mixLab('carbon-dioxide', { cA: 0.1, cB: 0.1 });
+  assert.ok(pH({ HCl: 1, Na2CO3: 1 }, 20) > 8);
+  assert.ok(checkLab(poor).length);
+  assert.ok(checkLab(mixLab('carbon-dioxide', { cA: 0.1, cB: 0.05 })).length, 'the CO2 stays dissolved');
+  for (const a of [6, 8, 12, 15]) for (const b of [6, 8, 12, 15]) assert.deepEqual(checkLab(mixLab('carbon-dioxide', { a, b })), []);
 });
 
 test('a balanced reaction that no book confirms waits for the teacher', () => {

@@ -9,6 +9,8 @@ export class Lens {
   constructor(canvas) {
     this.canvas = canvas;
     this.g = canvas.getContext('2d');
+    // Without this, an Arabic page writes the numbers over the graduations.
+    this.g.direction = 'ltr';
   }
 
   // Chooses the glass that matters now.

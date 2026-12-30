@@ -24,6 +24,8 @@ const mode = env.AI_MODE ?? (env.MAAS_API_KEY ? 'maas' : 'replay');
 if (!['maas', 'api', 'ollama', 'replay', 'off'].includes(mode)) throw new Error(`AI_MODE "${mode}" is unknown: use maas, api, ollama, replay or off`);
 if (mode === 'api' && !(env.AI_URL && env.AI_MODEL)) throw new Error('AI_MODE "api" needs AI_URL and AI_MODEL');
 
+if (env.TEACHER_PIN && env.TEACHER_PIN.length < 6) throw new Error('TEACHER_PIN needs at least 6 characters');
+
 export const config = {
   port: Number(env.PORT ?? 8443),
   httpPort: Number(env.HTTP_PORT ?? 8080),
@@ -35,7 +37,7 @@ export const config = {
   // For many schools: RDS for MySQL and DCS for Redis. Empty: SQLite and memory.
   databaseUrl: env.DATABASE_URL ?? '',
   redisUrl: env.REDIS_URL ?? '',
-  teacherPin: env.TEACHER_PIN ?? String(randomInt(100000, 1000000)),
+  teacherPin: env.TEACHER_PIN || String(randomInt(100000, 1000000)),
   pinIsGenerated: !env.TEACHER_PIN,
   ai: {
     mode,
@@ -46,5 +48,8 @@ export const config = {
     timeout: Number(env.AI_TIMEOUT_MS ?? 60000),
     perRoom: Number(env.AI_CALLS_PER_ROOM ?? 60),
     perDay: Number(env.AI_CALLS_PER_DAY ?? 1500),
+    // Behind a proxy, many schools use the same server.
+    perAddress: Number(env.AI_CALLS_PER_ADDRESS ?? (env.BEHIND_PROXY === '1' ? 500 : 1500)),
+    perPhones: 15,
   },
 };

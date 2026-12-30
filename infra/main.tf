@@ -97,6 +97,18 @@ resource "huaweicloud_obs_bucket" "backup" {
   bucket     = var.backup_bucket
   acl        = "private"
   versioning = true
+
+  # The server forgets an attempt after 90 days. Its copies must not keep it longer than a month more.
+  lifecycle_rule {
+    name    = "forget"
+    enabled = true
+    expiration {
+      days = 30
+    }
+    noncurrent_version_expiration {
+      days = 1
+    }
+  }
 }
 
 locals {

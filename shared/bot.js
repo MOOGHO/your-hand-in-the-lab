@@ -19,8 +19,9 @@ export function random(seed) {
 
 export class Student {
   // plan: mistakes made on purpose, for example { noGoggles: true, extra_mL: 2 }
-  constructor(bench, { seed = 1, reaction = 0.25, tremor = 0, plan = {}, id = 1 } = {}) {
-    Object.assign(this, { bench, reaction, tremor, plan, id, x: 0, y: 24, tilt: 0, grab: false, grabCount: 0 });
+  // looks: it closes its hand when it sees the right object light up, and waits to see it taken, then put down. A camera is late, a button is not.
+  constructor(bench, { seed = 1, reaction = 0.25, tremor = 0, plan = {}, id = 1, looks = false } = {}) {
+    Object.assign(this, { bench, reaction, tremor, plan, id, looks, x: 0, y: 24, tilt: 0, grab: false, grabCount: 0 });
     this.rnd = random(seed);
     this.shake = { x: 0, y: 0, tilt: 0 };
     this.past = [];
@@ -75,14 +76,22 @@ export class Student {
     const item = this.bench.items.get(id);
     yield* this.#go({ x: item.home.x, y: item.home.y + (GLASS[item.kind]?.grip ?? 0), tilt: 0 });
     yield* this.#wait(0.1);
+    if (this.looks) {
+      yield* this.#watch(() => this.bench.reach(this.bench.hands.get(this.id) ?? this), (near) => near === item, 4);
+      yield* this.#wait(0.3);
+    }
     this.grab = true;
     this.grabCount++;
     yield* this.#wait(0.15);
+    if (!this.looks) return;
+    yield* this.#watch(() => item.heldBy || item.hidden, Boolean, 4);
+    yield* this.#wait(0.3);
   }
 
   *#drop() {
     this.grab = false;
     yield* this.#wait(0.4);
+    if (this.looks) yield* this.#watch(() => this.bench.hands.get(this.id)?.grab, (held) => !held, 4);
   }
 
   // Pours until "read()" reaches "goal": quickly at first, then slowly.
@@ -266,7 +275,7 @@ export function play(lab, options = {}) {
   const student = new Student(bench, options);
   for (let i = 0; i < 400 / FRAME && !student.done; i++) bench.step(FRAME, [student.next()]);
   const reading = lab.type === 'titration' ? Math.round((bench.added() + (options.plan?.misread_mL ?? 0)) * 20) / 20 : undefined;
-  return { ...bench.finish({ reading }), done: student.done, bench };
+  return { ...bench.finish({ reading, found: options.plan?.found }), done: student.done, bench };
 }
 
 // The last check of a new lab: a careful robot must be able to finish it without any mistake.

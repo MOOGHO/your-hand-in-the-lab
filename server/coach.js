@@ -47,11 +47,13 @@ const describe = (lab) => ({
   mix: () => `mixing ${lab.a.formula} and ${lab.b.formula} solutions`,
 }[lab.type]());
 
-export async function explain(mistake, lab, lang) {
+// spend: called just before the AI. When it throws, the code answers alone.
+export async function explain(mistake, lab, lang, spend = () => {}) {
   const code = mistake.code;
   if (!MISTAKES[code]) throw new AiError('unknown mistake');
   const prepared = { text: say(REASONS, code, lang), source: 'prepared' };
   try {
+    spend();
     const { answer, recorded, ms } = await ask('reason', { code, lab: describe(lab), lang }, {
       system: `You are a kind chemistry teacher speaking to a 15-year-old student in ${{ en: 'English', fr: 'French, using "tu"', ar: 'simple Modern Standard Arabic' }[lang]}. Return only JSON: {"reason": "..."}. One short sentence, 25 words at most, that tells the student WHY this mistake matters. You receive the true reason: say the same thing for this lab, in your own words. Never add another cause or another fact. No number, no digit, no greeting, no blame.`,
       user: `Lab: ${describe(lab)}.\nMistake: ${say(MISTAKES, code, lang, mistake)}\nTrue reason: ${prepared.text}`,
@@ -97,14 +99,15 @@ const RULES = {
   mix: 'Volumes from 3 to 22 mL, concentrations from 0.02 to 0.5 mol/L.',
 };
 
-export async function nextLab(history, previous, seed) {
+export async function nextLab(history, previous, seed, spend = () => {}) {
   const focus = focusOf(history);
-  const own = { lab: generateLab(history, seed), source: 'generator' };
+  const own = { lab: generateLab(history, seed, previous?.type), source: 'generator' };
   if (!focus) return own;
-  const type = typeFor(focus);
+  const type = typeFor(focus, previous?.type);
   const counts = {};
   for (const { code } of history) counts[code] = (counts[code] || 0) + 1;
   try {
+    spend();
     const { answer, recorded, ms } = await ask('next', { type, counts, previous }, {
       system: `You design a school chemistry exercise of type "${type}" that trains a student on one mistake. ${RULES[type]} Choose values different from the previous exercise, and slightly harder for this mistake. Return only JSON.`,
       user: `Mistake to train: ${say(MISTAKES, focus, 'en', {}).replace(/ mL/g, ' some mL')}\nMistakes counted so far: ${JSON.stringify(counts)}\nPrevious exercise: ${JSON.stringify(previous ?? null)}`,

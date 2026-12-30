@@ -26,11 +26,12 @@ export class Store {
     this.db = new DatabaseSync(file);
     this.db.exec(`
       PRAGMA journal_mode = WAL;
+      PRAGMA secure_delete = ON;
       CREATE TABLE IF NOT EXISTS labs (id TEXT PRIMARY KEY, spec TEXT NOT NULL, source TEXT NOT NULL, created TEXT NOT NULL);
       CREATE TABLE IF NOT EXISTS attempts (id TEXT PRIMARY KEY, room TEXT NOT NULL, seat TEXT NOT NULL, lab TEXT NOT NULL,
         mistakes TEXT NOT NULL, seconds INTEGER NOT NULL, created TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS attempts_seat ON attempts (room, seat, created);`);
-    const insert = this.db.prepare('INSERT OR IGNORE INTO labs VALUES (?, ?, ?, ?)');
+    const insert = this.db.prepare('INSERT OR REPLACE INTO labs VALUES (?, ?, ?, ?)');
     for (const [id, spec] of FIRST_LABS) insert.run(id, JSON.stringify(spec), 'book', '2026-12-30');
     this.forgetOld();
   }

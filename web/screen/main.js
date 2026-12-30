@@ -5,8 +5,9 @@ import { formatNumber, nameOf, stepsOf, titleOf, ui } from '/shared/i18n.js';
 import { checkLab } from '/shared/lab.js';
 import { LANGUAGES, MISTAKES, REASONS, say } from '/shared/messages.js';
 import { ScreenLine } from '/link.js';
+import { Camera } from './camera.js';
 import { Lens } from './lens.js';
-import { GLOVES, Scene } from './scene.js';
+import { Scene } from './scene.js';
 import { Sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
@@ -20,7 +21,7 @@ const t = (key, facts) => ui(key, lang, facts);
 const scene = new Scene($('view'));
 const lens = new Lens($('lens'));
 const sound = new Sound();
-const app = { room: null, line: null, labs: [], lab: null, labId: null, bench: null, paused: false, robot: null, link: 0, played: null, next: null, draft: null };
+const app = { room: null, line: null, camera: null, labs: [], lab: null, labId: null, bench: null, paused: false, robot: null, link: 0, played: null, next: null, draft: null };
 window.labScreen = Object.assign(app, { scene });
 
 const element = (tag, text, extra = {}) => Object.assign(document.createElement(tag), { textContent: text, ...extra });
@@ -58,13 +59,23 @@ function words() {
     return li;
   }));
   if (app.lab) worksheet();
+  guide();
 }
+
+// Nobody touches the PC during a lab: without this, Windows turns the screen off.
+const stayAwake = () => document.visibilityState === 'visible' && navigator.wakeLock?.request('screen').catch(() => {});
+document.addEventListener('visibilitychange', () => {
+  stayAwake();
+  film();
+});
 
 // --- Lobby --------------------------------------------------------------------------
 
 function section(id) {
   for (const s of ['lobby', 'draft', 'sheet']) $(s).hidden = s !== id;
   document.body.classList.toggle('report', id === 'draft');
+  document.body.classList.toggle('lobby', id === 'lobby');
+  resize();
   tellAll({ lobby: id !== 'sheet', reads: app.lab?.type === 'titration' });
 }
 
@@ -75,6 +86,7 @@ function lobby() {
   show(app.bench);
   $('join').classList.remove('small');
   section('lobby');
+  film();
 }
 
 function note(text) {
@@ -105,10 +117,12 @@ async function open() {
     app.line.tell(detail.seat, { lobby: !app.lab, reads: app.lab?.type === 'titration', holds: null });
   });
   app.line.addEventListener('act', ({ detail: { seat, data } }) => act(seat, data ?? {}));
+  app.line.addEventListener('draft', ({ detail }) => app.lab || showDraft(detail));
   words();
   lobby();
   resize();
   requestAnimationFrame(frame);
+  stayAwake();
   if (query.has('lab')) play(app.labs.find((l) => l.id === query.get('lab'))?.lab ?? app.labs[0].lab, query.get('lab'));
   if (query.has('robot')) robot(query.has('mistake'));
 }
@@ -166,7 +180,7 @@ function showDraft(draft) {
     const cell = element('td', '');
     cell.classList.toggle('empty', value === null || value === undefined);
     cell.append(input);
-    tr.append(element('th', unit ?? ''), element('td', printed?.[field] ?? '?'), cell);
+    tr.append(element('th', unit ?? ''), element('td', printed?.[field] ?? '?', { dir: 'auto' }), cell);
     return tr;
   }));
   $('draft-note').textContent = [draft.note, problems.length ? `${t('refused')}: ${problems.join('; ')}` : '', draft.recorded ? t('recorded') : ''].filter(Boolean).join(' ');
@@ -213,6 +227,46 @@ function equation({ reaction }) {
   return `${side(reaction.reactants)} = ${side(reaction.products)}`;
 }
 
+// --- Camera -----------------------------------------------------------------------------
+
+const GUIDE = { open: 'cameraOpen', close: 'cameraClose', ready: 'cameraReady' };
+
+function guide() {
+  const step = app.camera?.model?.step;
+  $('guide').textContent = t(GUIDE[step] ?? 'cameraWait');
+  $('eye').classList.toggle('small', step === 'ready');
+}
+
+async function openCamera() {
+  const camera = new Camera($('film'), $('bones'));
+  camera.addEventListener('step', guide);
+  app.camera = camera;
+  $('join').hidden = true;
+  $('eye').hidden = false;
+  guide();
+  try {
+    await camera.open();
+  } catch (error) {
+    console.warn('camera:', error.message);
+    app.camera = null;
+    $('eye').hidden = true;
+    $('join').hidden = false;
+    $('join').classList.remove('small');
+    $('camera-note').textContent = t(error.name === 'NotAllowedError' ? 'cameraRefused' : 'cameraNone');
+  }
+}
+$('use-camera').onclick = openCamera;
+$('again').onclick = () => app.camera.setAgain();
+
+// It films only during a lab, on a visible page.
+function film() {
+  const wanted = Boolean(app.lab && !app.bench.finished) && document.visibilityState === 'visible';
+  if (!app.camera || wanted === Boolean(app.camera.stream)) return;
+  $('eye').hidden = !wanted;
+  if (wanted) app.camera.wake().catch((error) => console.warn('camera:', error.message));
+  else app.camera.sleep();
+}
+
 // --- Playing --------------------------------------------------------------------------
 
 function show(bench) {
@@ -230,10 +284,14 @@ function play(lab, id) {
   $('next').hidden = true;
   $('steps').hidden = false;
   $('finish').hidden = false;
+  $('pause').hidden = false;
   live.code = null;
-  $('join').hidden = false;
+  $('join').hidden = Boolean(app.camera);
+  $('ask').hidden = true;
+  document.body.classList.remove('asking');
   worksheet();
   section('sheet');
+  film();
   return app.bench;
 }
 
@@ -242,7 +300,7 @@ function worksheet() {
   const n = (x) => formatNumber(x, lang);
   $('lab-title').textContent = titleOf(lab, lang);
   const rows = {
-    titration: () => [[lab.analyte.product, `${n(lab.analyte.c)} mol/L, ${n(lab.analyte.mL)} mL`], [lab.titrant.product, `${n(lab.titrant.c)} mol/L`]],
+    titration: () => [[lab.analyte.product, `${app.played ? n(lab.analyte.c) : '?'} mol/L, ${n(lab.analyte.mL)} mL`], [lab.titrant.product, `${n(lab.titrant.c)} mol/L`]],
     dilution: () => [[lab.product, `${n(lab.stock_c)} mol/L`], [nameOf('volumetric', lang), `${n(lab.final_mL)} mL`]],
     mix: () => [[lab.a.formula, `${n(lab.a.c)} mol/L, ${n(lab.a.mL)} mL`], [lab.b.formula, `${n(lab.b.c)} mol/L, ${n(lab.b.mL)} mL`]],
   }[lab.type]();
@@ -277,29 +335,32 @@ function advise(now) {
   }
   if (live.seen > bench.events.length) live.seen = 0;
   const lost = [...app.line.hands.values()].some((h) => h.pose && now - h.at > 1200);
+  const unseen = app.camera?.hand.pose && now - app.camera.hand.at > 900;
   let text = null;
-  if (lost) text = t('lost');
-  else if (!bench.finished && live.code && now < live.until) {
+  if (!bench.finished && live.code && now < live.until) {
     const mistake = assess(bench).mistakes.find((m) => m.code === live.code) ?? { code: live.code };
     text = say(MISTAKES, live.code, lang, mistake);
-  } else if (app.lab && app.line.hands.size === 0 && !app.robot && !bench.finished) text = t('waiting');
+  } else if (lost || unseen) text = t(lost ? 'lost' : 'noHand');
+  else if (app.lab && app.line.hands.size === 0 && !app.camera && !app.robot && !bench.finished) text = t('waiting');
   $('message').hidden = !text;
   if (text) $('message').textContent = text;
 }
 
 function act(seat, data) {
-  if (data.kind === 'finish' && app.lab) finish(seat, data.reading);
+  if (data.kind === 'finish' && app.lab) finish(seat, data.reading, data.found);
   if (data.kind === 'scanning' && !app.lab) note(t('reading'));
-  if (data.kind === 'draft' && !app.lab) showDraft(data.draft);
+  if (data.kind === 'unread' && !app.lab) note(t('noAi'));
 }
 
-async function finish(seat = [...app.line.hands.keys()][0], reading) {
+async function finish(seat = [...app.line.hands.keys()][0], reading, found) {
   const { bench, lab } = app;
   if (!bench || !lab || bench.finished) return;
-  const result = bench.finish({ reading });
+  const result = bench.finish({ reading, found });
   app.played = { ...result, seat, reasons: {} };
-  report();
+  worksheet();
+  film();
   const mine = app.played;
+  sound.end(result.mistakes.length === 0);
   const work = result.mistakes.map(async (mistake) => {
     try {
       mine.reasons[mistake.code] = await api('explain', { mistake, lab, lang });
@@ -322,8 +383,12 @@ function report() {
   document.body.classList.add('report');
   $('steps').hidden = true;
   $('finish').hidden = true;
+  $('ask').hidden = true;
+  document.body.classList.remove('asking');
   $('report').hidden = false;
+  $('pause').hidden = true;
   $('verdict').textContent = t(mistakes.length ? 'mistakes' : 'perfect');
+  $('verdict').classList.toggle('perfect', !mistakes.length);
   $('mistakes').replaceChildren(...mistakes.map((m) => {
     const li = element('li', say(MISTAKES, m.code, lang, m));
     const reason = reasons[m.code];
@@ -338,7 +403,19 @@ function report() {
   }
 }
 
-$('finish').onclick = () => finish();
+$('finish').onclick = () => {
+  if (app.lab.type !== 'titration' || app.robot) return finish();
+  $('finish').hidden = true;
+  $('ask').hidden = false;
+  document.body.classList.add('asking');
+  $('ask').reset();
+  $('reading').focus();
+};
+$('ask').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const [reading, found] = ['reading', 'found'].map((id) => Number.parseFloat($(id).value.replace(',', '.')));
+  finish(undefined, reading, found);
+});
 $('next-start').onclick = () => play(app.next.lab, 'next');
 $('restart').onclick = () => (app.robot ? robot(app.robot.mistake) : play(app.lab, app.labId));
 $('pause').onclick = () => {
@@ -362,24 +439,32 @@ $('robot').onclick = () => robot();
 function labels() {
   const { bench } = app;
   if (!bench) return;
-  let row = 0;
   const shown = [...bench.items.values()].filter((i) => !['burette', 'tap'].includes(i.kind));
-  $('labels').replaceChildren(...shown.map((item, i) => {
-    const crowded = shown[i - 1] && item.home.x - shown[i - 1].home.x < 13;
-    row = crowded ? (row + 1) % 3 : 0;
+  $('labels').replaceChildren(...shown.map((item) => {
     const name = item.indicator ?? item.product ?? { water: 'water' }[item.id] ?? item.id;
     const side = { bottleA: bench.lab.a, bottleB: bench.lab.b }[item.id];
     const span = element('span', side ? side.name?.[lang] ?? side.formula : nameOf(name, lang));
-    const at = scene.project(item.home.x, 0, 14 + row * 7.5);
-    span.style.left = `${at.x}px`;
-    span.style.top = `${at.y}px`;
     span.dataset.item = item.id;
     return span;
   }));
+  // Each name is under its object, on the first line where it touches no other name.
+  const { width } = $('labels').parentElement.getBoundingClientRect();
+  const lines = [];
+  for (const span of $('labels').children) {
+    const { x } = scene.project(bench.items.get(span.dataset.item).home.x, 0);
+    const half = span.offsetWidth / 2;
+    const middle = Math.min(width - half * 1.6 - 4, Math.max(half * 1.6 + 4, x));
+    let line = lines.findIndex((end) => end < middle - half - 6);
+    if (line < 0) line = lines.length;
+    lines[line] = middle + half;
+    span.style.left = `${middle}px`;
+    span.style.top = `${scene.project(0, 0, 6).y + line * span.offsetHeight * 1.2}px`;
+  }
 }
 
 function resize() {
   const { clientWidth, clientHeight } = $('bench');
+  if (!clientWidth) return;
   scene.resize(clientWidth, clientHeight);
   labels();
 }
@@ -393,8 +478,8 @@ let last = performance.now();
 
 function inputs(now, dt) {
   const list = [];
-  for (const hand of app.line.hands.values()) {
-    if (!hand.pose) continue;
+  for (const hand of [...app.line.hands.values(), app.camera?.hand]) {
+    if (!hand?.pose) continue;
     let f = filters.get(hand.id);
     if (!f) filters.set(hand.id, (f = { x: new OneEuro(1.6, 0.3), y: new OneEuro(1.6, 0.3), tilt: new OneEuro(1.6, 0.08) }));
     const { x, y } = toBench(hand.pose.x, hand.pose.y);
@@ -417,7 +502,7 @@ function tellAll(data) {
 
 function feedback(now) {
   const { bench } = app;
-  for (const seat of app.line.hands.keys()) {
+  for (const seat of [...app.line.hands.keys(), ...(app.camera ? [app.camera.hand.seat] : [])]) {
     const holds = bench.hands.get(seat)?.holds ?? null;
     const before = told.get(seat) ?? { holds: null, buzz: 0 };
     if (before.holds !== holds) {
@@ -468,14 +553,18 @@ function frame(now) {
     hands = app.robot.input ? [app.robot.input] : [];
   } else if (!app.paused && !bench.finished) bench.step(dt, hands);
   scene.update(bench, hands, dt);
+  $('labels').classList.toggle('away', scene.close);
   const seen = app.lab ? lens.draw(bench) : null;
   if (!app.lab) $('lens').hidden = true;
   const poured = bench.streams.find((s) => !s.dripping && !s.drop);
   sound.pour(app.paused || bench.finished ? 0 : poured?.rate ?? 0, seen?.full ?? 0.4);
   if (bench.streams.some((s) => s.drop)) sound.drop();
   if (app.lab) followSteps();
-  const near = new Map(hands.filter((h) => !bench.hands.get(h.id)?.holds).map((h) => [bench.reach(h)?.id, GLOVES[h.id - 1]]));
-  for (const span of $('labels').children) span.classList.toggle('near', near.has(span.dataset.item));
+  const near = new Set(hands.map((h) => bench.hands.get(h.id)?.holds ?? bench.reach(h)?.id));
+  for (const span of $('labels').children) {
+    span.hidden = Boolean(bench.items.get(span.dataset.item)?.hidden);
+    span.classList.toggle('near', near.has(span.dataset.item));
+  }
   advise(performance.now());
   feedback(performance.now());
   app.line.acknowledge();

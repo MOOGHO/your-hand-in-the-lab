@@ -7,17 +7,19 @@ import { config } from './config.js';
 
 const RECORDS = new URL('./recorded.json', import.meta.url);
 const recorded = existsSync(RECORDS) ? JSON.parse(readFileSync(RECORDS, 'utf8')) : {};
-const usage = { day: '', calls: 0, rooms: new Map(), tokensIn: 0, tokensOut: 0 };
+const usage = { day: '', calls: 0, shares: new Map(), tokensIn: 0, tokensOut: 0 };
 
 export class AiError extends Error {}
 
-export function countCall(room) {
+// shares: [name, limit] of everything that this call uses up. A recorded answer costs nothing.
+export function countCall(...shares) {
+  if (['replay', 'off'].includes(config.ai.mode)) return;
   const day = new Date().toISOString().slice(0, 10);
-  if (usage.day !== day) Object.assign(usage, { day, calls: 0, rooms: new Map() });
-  const used = usage.rooms.get(room) ?? 0;
-  if (usage.calls >= config.ai.perDay || used >= config.ai.perRoom) throw new AiError('quota');
+  if (usage.day !== day) Object.assign(usage, { day, calls: 0, shares: new Map() });
+  const used = (name) => usage.shares.get(name) ?? 0;
+  if (usage.calls >= config.ai.perDay || shares.some(([name, limit]) => used(name) >= limit)) throw new AiError('quota');
   usage.calls++;
-  usage.rooms.set(room, used + 1);
+  for (const [name] of shares) usage.shares.set(name, used(name) + 1);
 }
 
 export const aiUsage = () => ({ calls: usage.calls, tokensIn: usage.tokensIn, tokensOut: usage.tokensOut });
@@ -47,22 +49,24 @@ export async function ask(task, input, { system, user, image, schema, maxTokens 
   if (schema && config.ai.mode === 'ollama') body.response_format = { type: 'json_schema', json_schema: { name: task, schema } };
 
   const started = performance.now();
-  let response;
+  let json;
   try {
-    response = await fetch(`${config.ai.url}/chat/completions`, {
+    const response = await fetch(`${config.ai.url}/chat/completions`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', ...(config.ai.key && { authorization: `Bearer ${config.ai.key}` }) },
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(config.ai.timeout),
     });
+    if (!response.ok) throw new AiError(`status ${response.status}`);
+    // The answer itself may be cut, late, or not JSON.
+    json = await response.json();
   } catch (e) {
-    throw new AiError(e.name === 'TimeoutError' ? 'timeout' : 'unreachable');
+    if (e instanceof AiError) throw e;
+    throw new AiError({ TimeoutError: 'timeout', SyntaxError: 'bad JSON' }[e.name] ?? 'unreachable');
   }
-  if (!response.ok) throw new AiError(`status ${response.status}`);
-  const json = await response.json();
-  const text = json.choices?.[0]?.message?.content ?? '';
+  const text = json?.choices?.[0]?.message?.content ?? '';
   const answer = schema ? parseJson(text) : text.trim();
-  const tokens = { in: json.usage?.prompt_tokens ?? 0, out: json.usage?.completion_tokens ?? 0 };
+  const tokens = { in: json?.usage?.prompt_tokens ?? 0, out: json?.usage?.completion_tokens ?? 0 };
   usage.tokensIn += tokens.in;
   usage.tokensOut += tokens.out;
   const result = { answer, model: config.ai.model, date: new Date().toISOString().slice(0, 10), ms: Math.round(performance.now() - started), tokens };

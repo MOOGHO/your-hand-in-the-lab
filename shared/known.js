@@ -20,7 +20,8 @@ const carbonate = solution({ en: 'sodium carbonate', fr: 'carbonate de sodium', 
 const acid = solution({ en: 'hydrochloric acid', fr: 'acide chlorhydrique', ar: 'حمض الهيدروكلوريك' }, 'HCl', [ion('H^+'), ion('Cl^-')]);
 const thiocyanate = solution({ en: 'potassium thiocyanate', fr: 'thiocyanate de potassium', ar: 'ثيوسيانات البوتاسيوم' }, 'KSCN', [ion('K^+'), ion('SCN^-')]);
 
-const reaction = (id, a, b, reactants, products, effect) => ({ id, a, b, reaction: { reactants, products }, effect });
+// c: the usual concentrations of a and b, in mol/L.
+const reaction = (id, a, b, reactants, products, effect, c = [0.1, 0.1]) => ({ id, a, b, reaction: { reactants, products }, effect, c });
 const solid = (rgb) => ({ kind: 'precipitate', rgb });
 
 export const KNOWN = [
@@ -33,6 +34,6 @@ export const KNOWN = [
   reaction('lead-iodide', lead, iodide, [ion('Pb^2+'), ion('I^-', 2)], [ion('PbI2')], solid([248, 206, 30])),
   reaction('barium-sulfate', barium, sulfate, [ion('Ba^2+'), ion('SO4^2-')], [ion('BaSO4')], solid([246, 246, 246])),
   reaction('calcium-carbonate', calcium, carbonate, [ion('Ca^2+'), ion('CO3^2-')], [ion('CaCO3')], solid([244, 243, 238])),
-  reaction('carbon-dioxide', acid, carbonate, [ion('H^+', 2), ion('CO3^2-')], [ion('CO2'), ion('H2O')], { kind: 'gas' }),
+  reaction('carbon-dioxide', acid, carbonate, [ion('H^+', 2), ion('CO3^2-')], [ion('CO2'), ion('H2O')], { kind: 'gas' }, [1, 0.2]),
   reaction('iron-thiocyanate', iron3, thiocyanate, [ion('Fe^3+'), ion('SCN^-')], [ion('FeSCN^2+')], { kind: 'colour', rgb: [150, 14, 20] }),
 ];

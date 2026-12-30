@@ -10,11 +10,13 @@ const RESUME_MS = 120000;
 const IDLE_MS = 3 * 3600000;
 const POSES_PER_SECOND = 90;
 const ACTIONS_PER_SECOND = 25;
+const MAX_WAITING = 1024 * 1024;
 
 const token = () => randomBytes(16).toString('base64url');
 
 export class Rooms {
   #rooms = new Map();
+  #answered = new Map();
 
   constructor({ lanAddress = null, memory = null } = {}) {
     this.lanAddress = lanAddress;
@@ -63,9 +65,15 @@ export class Rooms {
     return room && secret && room.secret === secret ? room : null;
   }
 
-  // Called once per WebSocket.
-  connect(socket, address) {
+  show(room, draft) {
+    send(room.screen, { type: 'draft', draft });
+  }
+
+  // Called once per WebSocket. "here" is the address of this PC on the network of the caller.
+  connect(socket, address, here = null) {
     let role = null;
+    this.#answered.set(socket, true);
+    socket.on('pong', () => this.#answered.set(socket, true));
     const late = setTimeout(() => role || socket.close(4000, 'hello expected'), 5000);
     const budget = { second: 0, poses: 0, actions: 0 };
     socket.on('message', (data, binary) => {
@@ -83,26 +91,29 @@ export class Rooms {
       } catch {
         return;
       }
+      if (!message || typeof message !== 'object') return;
       if (role) this.#message(role, message);
       else {
-        role = this.#hello(socket, message, address);
+        role = this.#hello(socket, message, address, here);
         if (!role) socket.close(4001, 'refused');
       }
     });
     socket.on('close', () => {
       clearTimeout(late);
+      this.#answered.delete(socket);
       if (role) this.#leave(role, socket);
     });
     socket.on('error', () => socket.terminate());
   }
 
-  #hello(socket, message, address) {
+  #hello(socket, message, address, here) {
     const room = this.#rooms.get(message?.room);
     if (!room) return null;
     room.used = Date.now();
     if (message.type === 'screen' && message.owner === room.owner) {
       room.screen?.close(4002, 'opened elsewhere');
       room.screen = socket;
+      room.screenAddress = address;
       send(socket, { type: 'ready', seats: [...room.seats.values()].filter((s) => s.socket).map(({ number, id }) => ({ seat: number, id })) });
       for (const seat of room.seats.values()) send(seat.socket, { type: 'screen', here: true });
       return { room, screen: true };
@@ -114,13 +125,16 @@ export class Rooms {
     if (!seat) {
       if (room.closed) return null;
       const number = Array.from({ length: SEATS }, (_, i) => i + 1).find((n) => !room.seats.has(n));
-      if (!number) return null;
+      if (!number) {
+        socket.close(4004, 'four hands already');
+        return null;
+      }
       seat = { number, id: token(), resume: token() };
       room.seats.set(number, seat);
       this.#save(room);
     }
     seat.socket?.close(4002, 'opened elsewhere');
-    Object.assign(seat, { socket, address, left: null });
+    Object.assign(seat, { socket, address, here, left: null });
     send(socket, { type: 'seat', seat: seat.number, resume: seat.resume, screen: Boolean(room.screen) });
     send(room.screen, { type: 'joined', seat: seat.number, id: seat.id });
     return { room, seat };
@@ -143,12 +157,12 @@ export class Rooms {
     room.used = Date.now();
     if (seat) {
       // The seat number comes from the connection, never from the message.
-      if (message.type === 'signal') send(room.screen, { type: 'signal', seat: seat.number, data: this.#reveal(message.data, seat.address) });
+      if (message.type === 'signal') send(room.screen, { type: 'signal', seat: seat.number, data: this.#reveal(message.data, seat.address, null) });
       if (message.type === 'act') send(room.screen, { type: 'act', seat: seat.number, data: message.data });
       return;
     }
     const target = room.seats.get(message.seat);
-    if (message.type === 'signal' && target) send(target.socket, { type: 'signal', data: this.#reveal(message.data, null) });
+    if (message.type === 'signal' && target) send(target.socket, { type: 'signal', data: this.#reveal(message.data, room.screenAddress, target.here) });
     if (message.type === 'tell' && target) send(target.socket, { type: 'tell', data: message.data });
     if (message.type === 'close') {
       room.closed = Boolean(message.closed);
@@ -163,10 +177,11 @@ export class Rooms {
   }
 
   // Browsers hide the local address behind a ".local" name that some networks cannot resolve.
-  // On the classroom PC, the server knows the real address and writes it back.
-  #reveal(data, address) {
+  // On the classroom PC, the server knows the real address and writes it back. A page opened on "localhost"
+  // is on this PC: the other side must use the address by which it found the PC.
+  #reveal(data, address, here) {
     if (!this.lanAddress || typeof data?.candidate?.candidate !== 'string') return data;
-    const ip = !address || isLoopback(address) ? this.lanAddress : address.replace(/^::ffff:/, '');
+    const ip = ([address, here].find((a) => a && !isLoopback(a)) ?? this.lanAddress).replace(/^::ffff:/, '');
     const candidate = data.candidate.candidate.replace(/ [0-9a-f-]+\.local /i, ` ${ip} `);
     return { ...data, candidate: { ...data.candidate, candidate } };
   }
@@ -189,6 +204,17 @@ export class Rooms {
     }
   }
 
+  // A phone that loses the Wi-Fi says nothing: without a ping, it keeps one of the four hands.
+  beat() {
+    for (const [socket, answered] of this.#answered) {
+      if (!answered) socket.terminate();
+      else {
+        this.#answered.set(socket, false);
+        socket.ping();
+      }
+    }
+  }
+
   sweep(now = Date.now()) {
     for (const room of this.#rooms.values()) {
       this.#forget(room);
@@ -207,5 +233,8 @@ export class Rooms {
 const isLoopback = (a) => /^(::1|127\.|::ffff:127\.)/.test(a);
 
 function send(socket, message) {
-  if (socket?.readyState === 1) socket.send(JSON.stringify(message));
+  if (socket?.readyState !== 1) return;
+  // A browser that no longer reads would fill the memory of the server: it is cut, and it comes back alone.
+  if (socket.bufferedAmount > MAX_WAITING) socket.terminate();
+  else socket.send(JSON.stringify(message));
 }
