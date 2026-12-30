@@ -1,0 +1,12 @@
+node_modules/
+data/
+certs/
+.env
+*.log
+*.pem
+*.key
+*.tfstate*
+*.tfvars
+.terraform/
+plan.bin
+measure/sheets/

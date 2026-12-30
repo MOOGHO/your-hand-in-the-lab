@@ -1,0 +1,522 @@
+{
+ "cases": [
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 0 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 1.0
+  },
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 5 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 5,
+    "pKaConj": null
+   },
+   "pH": 1.221849
+  },
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 10 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 10,
+    "pKaConj": null
+   },
+   "pH": 1.477121
+  },
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 19 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 19,
+    "pKaConj": null
+   },
+   "pH": 2.591065
+  },
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 19.95 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 19.95,
+    "pKaConj": null
+   },
+   "pH": 3.902547
+  },
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 20 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": null
+   },
+   "pH": 7.0
+  },
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 20.05 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20.05,
+    "pKaConj": null
+   },
+   "pH": 10.096368
+  },
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 21 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 21,
+    "pKaConj": null
+   },
+   "pH": 11.387216
+  },
+  {
+   "name": "HCl 0.1 M 20 mL + NaOH 0.1 M 25 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 25,
+    "pKaConj": null
+   },
+   "pH": 12.045757
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 0 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 2.882863
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 5 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 5,
+    "pKaConj": null
+   },
+   "pH": 4.284382
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 10 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 10,
+    "pKaConj": null
+   },
+   "pH": 4.760452
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 19 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 19,
+    "pKaConj": null
+   },
+   "pH": 6.038915
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 19.95 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 19.95,
+    "pKaConj": null
+   },
+   "pH": 7.360328
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 20 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": null
+   },
+   "pH": 8.729537
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 20.05 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20.05,
+    "pKaConj": null
+   },
+   "pH": 10.097166
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 21 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 21,
+    "pKaConj": null
+   },
+   "pH": 11.387218
+  },
+  {
+   "name": "CH3COOH 0.1 M 20 mL + NaOH 0.1 M 25 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": 4.76
+   },
+   "base": {
+    "C": 0.1,
+    "V": 25,
+    "pKaConj": null
+   },
+   "pH": 12.045758
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 0 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 0,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 11.122104
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 5 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 5,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 9.725583
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 10 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 10,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 9.249537
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 19 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 19,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 7.971081
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 19.95 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 19.95,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 6.649651
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 20 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 5.275461
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 20.05 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 20.05,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 3.902852
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 21 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 21,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 2.612782
+  },
+  {
+   "name": "NH3 0.1 M 20 mL + HCl 0.1 M 25 mL",
+   "acid": {
+    "C": 0.1,
+    "V": 25,
+    "pKa": null
+   },
+   "base": {
+    "C": 0.1,
+    "V": 20,
+    "pKaConj": 9.25
+   },
+   "pH": 1.954242
+  },
+  {
+   "name": "strong acid 0.1 M alone",
+   "acid": {
+    "C": 0.1,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 1.0
+  },
+  {
+   "name": "strong acid 0.01 M alone",
+   "acid": {
+    "C": 0.01,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 2.0
+  },
+  {
+   "name": "strong acid 0.002 M alone",
+   "acid": {
+    "C": 0.002,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 2.69897
+  },
+  {
+   "name": "strong acid 0.001 M alone",
+   "acid": {
+    "C": 0.001,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 3.0
+  },
+  {
+   "name": "strong acid 0.0001 M alone",
+   "acid": {
+    "C": 0.0001,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 4.0
+  },
+  {
+   "name": "strong acid 1e-05 M alone",
+   "acid": {
+    "C": 1e-05,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 4.999957
+  },
+  {
+   "name": "strong acid 1e-06 M alone",
+   "acid": {
+    "C": 1e-06,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 5.995721
+  },
+  {
+   "name": "strong acid 5e-07 M alone",
+   "acid": {
+    "C": 5e-07,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 6.284617
+  },
+  {
+   "name": "strong acid 1e-07 M alone",
+   "acid": {
+    "C": 1e-07,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 6.791012
+  },
+  {
+   "name": "strong acid 1e-08 M alone",
+   "acid": {
+    "C": 1e-08,
+    "V": 20,
+    "pKa": null
+   },
+   "base": {
+    "C": 0,
+    "V": 0,
+    "pKaConj": null
+   },
+   "pH": 6.978294
+  }
+ ]
+}
