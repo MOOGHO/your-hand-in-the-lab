@@ -322,10 +322,10 @@ setInterval(() => {
 }, 60000).unref();
 setInterval(() => Promise.resolve(store.forgetOld()).catch((e) => console.error(e.message)), 86400000).unref();
 
-console.log(`Screen:  http://localhost:${plain.address().port}/screen/`);
-if (secure) console.log(`Phones:  https://${lan}:${secure.address().port}/ (the QR code on the screen opens it)`);
+console.log(`Student: http://localhost:${plain.address().port}/screen/`);
+console.log(`Teacher: http://localhost:${plain.address().port}/teacher/${config.pinIsGenerated ? `  (PIN for this session: ${config.teacherPin})` : ''}`);
+if (secure) console.log(`Phones:  scan the QR code of one of these pages (https://${lan}:${secure.address().port}/)`);
 console.log(`AI:      ${config.ai.mode}${config.ai.mode === 'replay' ? ' (recorded answers, no account needed)' : ` ${config.ai.model}`}`);
-if (config.pinIsGenerated) console.log(`Teacher PIN for this session: ${config.teacherPin}`);
 
 for (const signal of ['SIGINT', 'SIGTERM']) {
   process.on(signal, async () => {

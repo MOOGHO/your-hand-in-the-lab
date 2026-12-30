@@ -6,6 +6,8 @@ import { isolate } from './messages.js';
 const WORDS = {
   // Student
   code: { en: 'Class code', fr: 'Code de la classe', ar: 'رمز القسم' },
+  askCode: { en: 'Your teacher shows it on the board.', fr: 'Ton professeur l’affiche au tableau.', ar: 'يعرضه أستاذك على السبورة.' },
+  iTeach: { en: 'I am the teacher: open a class', fr: 'Je suis le professeur : ouvrir une classe', ar: 'أنا الأستاذ: افتح قسما' },
   yourClass: { en: 'With my class', fr: 'Avec ma classe', ar: 'مع قسمي' },
   ownFlask: { en: 'Your flask is not the same as your neighbour’s. Find its concentration.', fr: 'Ton flacon n’est pas le même que celui de ton voisin. Trouve sa concentration.', ar: 'قارورتك ليست مثل قارورة جارك. جد تركيزها.' },
   secondFlask: { en: 'Second titration, with another flask.', fr: 'Deuxième dosage, avec un autre flacon.', ar: 'معايرة ثانية بقارورة أخرى.' },
@@ -45,6 +47,7 @@ const WORDS = {
   inBurette: { en: 'In the burette', fr: 'Dans la burette', ar: 'في السحاحة' },
   openButton: { en: 'Open the class', fr: 'Ouvrir la classe', ar: 'فتح القسم' },
   before: { en: 'Your classes on this device', fr: 'Vos classes sur cet appareil', ar: 'أقسامكم على هذا الجهاز' },
+  warning: { en: 'This address is only for the Wi-Fi of the room. The phone shows a warning the first time: choose Advanced, then Proceed.', fr: 'Cette adresse ne marche que sur le Wi-Fi de la salle. La première fois, le téléphone affiche un avertissement : choisis « Paramètres avancés », puis « Continuer ».', ar: 'يعمل هذا العنوان على شبكة القاعة فقط. يظهر الهاتف تحذيرا في المرة الأولى: اختر إعدادات متقدمة ثم متابعة.' },
   scan: { en: 'Each student opens this with a phone, then types a number from the list.', fr: 'Chaque élève ouvre cette page avec son téléphone, puis tape son numéro sur la liste.', ar: 'يفتح كل تلميذ هذه الصفحة بهاتفه ثم يكتب رقمه في اللائحة.' },
   nobody: { en: 'No result yet.', fr: 'Aucun résultat pour l’instant.', ar: 'لا توجد نتائج بعد.' },
   startWith: { en: 'Start with {link}: it spoiled {n} results out of {all}.', fr: 'Commencez par {link} : ce geste a faussé {n} résultats sur {all}.', ar: 'ابدؤوا بـ{link}: أفسد {n} نتائج من أصل {all}.' },

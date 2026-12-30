@@ -81,6 +81,7 @@ table { border-collapse: collapse; }
 #eye.small button { display: block; font-size: .8rem; margin-top: .3rem; }
 #sideways { display: none; }
 #enter { display: flex; gap: .6rem; align-items: end; }
+.hint { color: #5f777f; font-size: .9rem; margin: .4rem 0 0; }
 #enter input { text-transform: uppercase; letter-spacing: .12em; width: 11rem; display: block; }
 #number h1 { font-size: 1.5rem; }
 #pupil { display: grid; gap: 1rem; margin-top: 1.6rem; font-size: 1.25rem; max-width: 20rem; }

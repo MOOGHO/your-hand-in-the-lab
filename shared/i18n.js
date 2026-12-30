@@ -40,7 +40,7 @@ export const UI = {
   cameraNone: { en: 'The camera does not work on this device. Use a phone as your hand.', fr: 'La caméra ne marche pas sur cet appareil. Utilise un téléphone comme main.', ar: 'الكاميرا لا تعمل على هذا الجهاز. استعمل هاتفا ليكون يدك.' },
   cameraAgain: { en: 'Set the hand again', fr: 'Régler la main à nouveau', ar: 'أعد ضبط اليد' },
   sideways: { en: 'Turn your phone sideways and stand it against a book.', fr: 'Tourne ton téléphone à l’horizontale et cale-le contre un livre.', ar: 'ضع هاتفك أفقيا وأسنده إلى كتاب.' },
-  unknownClass: { en: 'This class code does not exist.', fr: 'Ce code de classe n’existe pas.', ar: 'رمز القسم هذا غير موجود.' },
+  unknownClass: { en: 'This class code does not exist. It is shown on the page of the teacher, and it is not the PIN.', fr: 'Ce code de classe n’existe pas. Il s’affiche sur la page du professeur, et ce n’est pas le PIN.', ar: 'رمز القسم هذا غير موجود. يظهر في صفحة الأستاذ، وليس هو الرقم السري.' },
   noHand: { en: 'I cannot see your hand. The liquid is stopped.', fr: 'Je ne vois plus ta main. Le liquide est arrêté.', ar: 'لا أرى يدك. توقف السائل.' },
   otherAddress: { en: 'The page does not open? Try another address.', fr: 'La page ne s’ouvre pas ? Essaie une autre adresse.', ar: 'الصفحة لا تفتح؟ جرب عنوانا آخر.' },
   simulator: { en: 'No phone? Use the mouse', fr: 'Pas de téléphone ? Utilise la souris', ar: 'لا يوجد هاتف؟ استعمل الفأرة' },

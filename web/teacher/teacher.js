@@ -149,7 +149,9 @@ function show() {
   const { lab, results, links } = state.data;
   $('code').textContent = code;
   $('qr').innerHTML = links[0].qr;
-  $('link').textContent = links[0].link.replace('https://', '');
+  $('link').textContent = links[0].link;
+  // A computer of the room makes its own certificate. A server with a name has a real one.
+  $('warning').hidden = !/^https:\/\/[\d.]+:/.test(links[0].link);
   const report = classReport(lab, code, results);
   const { pupils, measured, again } = report;
   document.body.classList.toggle('empty', !pupils.length);

@@ -35,7 +35,9 @@ fieldset input { width: 7rem; }
 .empty #qr svg { width: 20rem; max-width: 70vw; }
 #code { font-size: 3rem; line-height: 1.1; font-weight: 700; letter-spacing: .08em; margin: 0; direction: ltr; }
 .empty #code { font-size: 5rem; }
-#link { color: var(--soft); font-size: .9rem; direction: ltr; overflow-wrap: anywhere; }
+:is(#link, #warning) { color: var(--soft); font-size: .9rem; overflow-wrap: anywhere; }
+#link { direction: ltr; }
+#warning { max-width: 34rem; }
 .empty #results > :not(#headline) { display: none; }
 .empty #headline { font-size: 1.3rem; font-weight: 400; }
 #hidden { font-weight: 700; }
