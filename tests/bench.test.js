@@ -68,6 +68,27 @@ test('a silent phone stops the liquid and closes the tap', () => {
   assert.equal(bench.time, paused);
 });
 
+test('a pipette inside a glass does not cross its wall', () => {
+  const bench = new Bench(TITRATION);
+  bench.items.get('small').volume = 60;
+  bench.items.get('small').contents = { HCl: 6, '~a': 60 };
+  // The pipette is held 9 cm above its centre: its point is 22 cm under the hand.
+  const hold = (x, y, seconds) => {
+    for (let i = 0; i < seconds * 60; i++) bench.step(1 / 60, [{ id: 1, x, y, tilt: 0, grab: true, grabCount: 1 }]);
+  };
+  hold(-11, 25, 0.1);
+  hold(-20, 38, 0.1);
+  hold(-20, 22.6, 1);
+  const pipette = bench.items.get('pipette');
+  assert.ok(pipette.volume > 3);
+  hold(-29, 22.6, 1); // the hand slides next to the bottle, without going up
+  assert.ok(!bench.has('PIPETTE_IN_BOTTLE'));
+  assert.ok(pipette.x > -23);
+  hold(-31, 40, 0.2); // it leaves by the top, then really goes into the bottle
+  hold(-31, 26, 0.5);
+  assert.ok(bench.has('PIPETTE_IN_BOTTLE'));
+});
+
 test('two hands cannot hold the same object', () => {
   const bench = new Bench(TITRATION);
   const at = (id) => ({ id, x: -31, y: 7, tilt: 0, grab: true, grabCount: 1 });

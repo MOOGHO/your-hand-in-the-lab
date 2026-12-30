@@ -162,7 +162,7 @@ export class Bench {
 
   #release(hand) {
     if (!hand.holds) return;
-    this.items.get(hand.holds).heldBy = null;
+    Object.assign(this.items.get(hand.holds), { heldBy: null, inside: null });
     hand.holds = null;
   }
 
@@ -238,16 +238,20 @@ export class Bench {
 
   // Dip it to fill it, lift it when the liquid reaches the mark, turn the wrist to empty it.
   #pipette(item, glass) {
-    const target = this.#under(item, item.x, { source: true });
+    const tip = item.y - glass.h / 2;
+    // It cannot cross the wall of a glass: once dipped, it leaves by the top, even if the hand slides next door.
+    const inside = this.items.get(item.inside);
+    if (inside && tip >= mouthOf(inside).y) item.inside = null;
+    const target = item.inside ? inside : this.#under(item, item.x, { source: true });
     const valve = Math.abs(item.tilt);
     item.tilt = Math.sign(item.tilt) * Math.min(14, valve / 5);
     if (target && this.assist) item.x += (target.x - item.x) * 0.85;
-    const tip = item.y - glass.h / 2;
     item.dipped = false;
     if (target && target.volume > 0 && valve < 20) {
       const surface = target.y - GLASS[target.kind].h / 2 + (target.volume / capacityOf(target)) * GLASS[target.kind].h;
       if (tip < surface) {
         item.dipped = true;
+        item.inside = target.id;
         const slow = Math.abs(item.volume - item.mark) < 1.2 ? 0.6 : 5;
         const amount = Math.min(slow * STEP, target.volume, glass.capacity - item.volume);
         if (amount <= 0) return;
