@@ -53,6 +53,7 @@ The AI never computes. We asked a local model for the pH of 30 mixtures. A right
 npm test                       # about 5 seconds
 node measure/ph.js             # the engine against an independent table
 node measure/detector.js       # robot students and their mistakes
+node measure/real-hands.js     # the same robots, with the movements of 51 real people
 node measure/link.js           # WebRTC, server path, cuts (needs Chrome or Edge)
 node measure/whole.js          # four whole labs through the real chain, about 90 seconds
 node measure/mouse.js          # the same gestures with a mouse
@@ -65,15 +66,18 @@ The AI measures need a model: `AI_MODE=ollama` with `qwen3.5:9b`, or `AI_MODE=ma
 
 ## The data
 
-Every measure uses data made by the programs of `measure/`, with fixed seeds and known answers.
+Our own data is made by the programs of `measure/`, with fixed seeds and known answers. The movements of real hands come from an open data set.
 
 | Data | What it tests |
 | --- | --- |
 | 37 mixtures with a pH calculated by a second program | the chemistry engine |
 | 582 plays of labs: 402 with one mistake made on purpose, 180 careful with more and more trembling | the mistake detector |
+| 201 minutes of forearm movements of 51 real people, from [WISDM](https://doi.org/10.24432/C5HK59) (Weiss, 2019, CC BY 4.0) | the path from the phone to the bench, with real hands |
 | 20 photos of lab sheets in English, French and Arabic, tilted, blurred and shaded | the reading of sheets |
 | 34 pairs of products: 20 to correct the prompt, 14 kept apart and used once | the naming of reactions |
 | 201 mistakes and 67 requests for a next lab | the explanations and the next labs |
+
+Real hands showed a defect. Our imitated trembling only gave it at four times its normal strength, and we had taken it for a limit of the hand. A pipette already in the beaker crossed the wall of the glass and jumped into the bottle when the hand slid by 6 cm. After the correction, 1,940 plays of 2,010 have no mistake, against 1,893 before. The robot of this test never corrects its hand. The limits are in [the results](measure/RESULTS.md).
 
 ![A French sheet and an Arabic sheet, with what the application understood](docs/images/sheet-to-lab.png)
 
@@ -104,6 +108,6 @@ No name, no account, no camera on the students, no photo kept. A seat is a rando
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Other software: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MIT, see [LICENSE](LICENSE), except `measure/real-hands.json`: CC BY 4.0, changed from WISDM. Other software and data: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 Team MOOGHO, Université Internationale de Rabat, Morocco.

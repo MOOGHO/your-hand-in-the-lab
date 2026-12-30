@@ -1,0 +1,369 @@
+{
+ "date": "2026-12-30",
+ "source": "Weiss, G. (2019). WISDM Smartphone and Smartwatch Activity and Biometrics Dataset. https://doi.org/10.24432/C5HK59",
+ "licence": "CC BY 4.0",
+ "people": 51,
+ "labs": 10,
+ "control": {
+  "withoutMistake": "10/10 (100.0 %)",
+  "codes": {}
+ },
+ "imitated": {
+  "1": {
+   "withoutMistake": "30/30 (100.0 %)",
+   "codes": {}
+  },
+  "2": {
+   "withoutMistake": "29/30 (96.7 %)",
+   "codes": {
+    "TOO_MUCH_INDICATOR": 1
+   }
+  },
+  "3": {
+   "withoutMistake": "26/30 (86.7 %)",
+   "codes": {
+    "PIPETTE_IN_BOTTLE": 2,
+    "TOO_MUCH_INDICATOR": 3,
+    "WRONG_VOLUME": 1,
+    "SPILL": 1
+   }
+  },
+  "4": {
+   "withoutMistake": "16/30 (53.3 %)",
+   "codes": {
+    "TOO_MUCH_INDICATOR": 3,
+    "WRONG_VOLUME": 16,
+    "SPILL": 6
+   }
+  },
+  "6": {
+   "withoutMistake": "3/30 (10.0 %)",
+   "codes": {
+    "PIPETTE_IN_BOTTLE": 11,
+    "WRONG_VOLUME": 28,
+    "TOO_MUCH_INDICATOR": 3,
+    "SPILL": 8,
+    "FAST_NEAR_END": 1
+   }
+  }
+ },
+ "sizeInDegrees": {
+  "1": {
+   "robot": [
+    0.21,
+    0.35,
+    0.88
+   ],
+   "sitting": [
+    0.12,
+    0.12,
+    0.23
+   ],
+   "standing": [
+    0.33,
+    0.34,
+    0.7
+   ],
+   "eating soup": [
+    0.49,
+    0.6,
+    1.36
+   ],
+   "drinking from a cup": [
+    0.41,
+    0.46,
+    0.72
+   ],
+   "walking": [
+    3.14,
+    5.45,
+    4.78
+   ]
+  },
+  "2": {
+   "robot": [
+    0.17,
+    0.27,
+    0.67
+   ],
+   "sitting": [
+    0.06,
+    0.06,
+    0.13
+   ],
+   "standing": [
+    0.12,
+    0.16,
+    0.34
+   ],
+   "eating soup": [
+    0.18,
+    0.22,
+    0.6
+   ],
+   "drinking from a cup": [
+    0.15,
+    0.16,
+    0.34
+   ],
+   "walking": [
+    1.4,
+    2.11,
+    2.44
+   ]
+  },
+  "0.5": {
+   "robot": [
+    0.28,
+    0.46,
+    1.15
+   ],
+   "sitting": [
+    0.26,
+    0.26,
+    0.53
+   ],
+   "standing": [
+    0.68,
+    0.67,
+    1.31
+   ],
+   "eating soup": [
+    1.29,
+    1.86,
+    3.12
+   ],
+   "drinking from a cup": [
+    1.36,
+    1.44,
+    1.64
+   ],
+   "walking": [
+    7.28,
+    14.7,
+    10.3
+   ]
+  }
+ },
+ "plays": {
+  "1": {
+   "all": {
+    "withoutMistake": "1940/2010 (96.5 %)",
+    "codes": {
+     "NO_GOGGLES": 10,
+     "WRONG_INDICATOR": 6,
+     "TOO_MUCH_INDICATOR": 18,
+     "PIPETTE_IN_BOTTLE": 11,
+     "WRONG_VOLUME": 41,
+     "SPILL": 11,
+     "NOT_MEASURED": 4,
+     "FAST_NEAR_END": 1
+    }
+   },
+   "sitting": {
+    "withoutMistake": "484/500 (96.8 %)",
+    "codes": {
+     "NO_GOGGLES": 5,
+     "PIPETTE_IN_BOTTLE": 4,
+     "WRONG_VOLUME": 9,
+     "NOT_MEASURED": 2,
+     "SPILL": 2,
+     "FAST_NEAR_END": 1
+    },
+    "people": 50,
+    "peopleWithTenGoodLabs": 44,
+    "medianGoodLabs": 10
+   },
+   "standing": {
+    "withoutMistake": "480/500 (96.0 %)",
+    "codes": {
+     "WRONG_INDICATOR": 1,
+     "TOO_MUCH_INDICATOR": 4,
+     "PIPETTE_IN_BOTTLE": 5,
+     "WRONG_VOLUME": 12,
+     "SPILL": 4,
+     "NO_GOGGLES": 2,
+     "NOT_MEASURED": 1
+    },
+    "people": 50,
+    "peopleWithTenGoodLabs": 39,
+    "medianGoodLabs": 10
+   },
+   "eating soup": {
+    "withoutMistake": "479/500 (95.8 %)",
+    "codes": {
+     "WRONG_VOLUME": 16,
+     "SPILL": 5,
+     "TOO_MUCH_INDICATOR": 7,
+     "WRONG_INDICATOR": 2,
+     "PIPETTE_IN_BOTTLE": 2
+    },
+    "people": 50,
+    "peopleWithTenGoodLabs": 42,
+    "medianGoodLabs": 10
+   },
+   "drinking from a cup": {
+    "withoutMistake": "497/510 (97.5 %)",
+    "codes": {
+     "WRONG_INDICATOR": 3,
+     "TOO_MUCH_INDICATOR": 7,
+     "WRONG_VOLUME": 4,
+     "NO_GOGGLES": 3,
+     "NOT_MEASURED": 1
+    },
+    "people": 51,
+    "peopleWithTenGoodLabs": 42,
+    "medianGoodLabs": 10
+   }
+  },
+  "2": {
+   "all": {
+    "withoutMistake": "2004/2010 (99.7 %)",
+    "codes": {
+     "NO_GOGGLES": 1,
+     "NOT_MEASURED": 2,
+     "WRONG_VOLUME": 5,
+     "SPILL": 1,
+     "TOO_MUCH_INDICATOR": 2,
+     "PIPETTE_IN_BOTTLE": 1
+    }
+   },
+   "sitting": {
+    "withoutMistake": "496/500 (99.2 %)",
+    "codes": {
+     "NO_GOGGLES": 1,
+     "NOT_MEASURED": 2,
+     "WRONG_VOLUME": 5,
+     "SPILL": 1
+    },
+    "people": 50,
+    "peopleWithTenGoodLabs": 48,
+    "medianGoodLabs": 10
+   },
+   "standing": {
+    "withoutMistake": "498/500 (99.6 %)",
+    "codes": {
+     "TOO_MUCH_INDICATOR": 2,
+     "PIPETTE_IN_BOTTLE": 1
+    },
+    "people": 50,
+    "peopleWithTenGoodLabs": 48,
+    "medianGoodLabs": 10
+   },
+   "eating soup": {
+    "withoutMistake": "500/500 (100.0 %)",
+    "codes": {},
+    "people": 50,
+    "peopleWithTenGoodLabs": 50,
+    "medianGoodLabs": 10
+   },
+   "drinking from a cup": {
+    "withoutMistake": "510/510 (100.0 %)",
+    "codes": {},
+    "people": 51,
+    "peopleWithTenGoodLabs": 51,
+    "medianGoodLabs": 10
+   }
+  },
+  "0.5": {
+   "all": {
+    "withoutMistake": "1557/2010 (77.5 %)",
+    "codes": {
+     "PIPETTE_IN_BOTTLE": 115,
+     "WRONG_VOLUME": 350,
+     "SPILL": 94,
+     "FAST_NEAR_END": 16,
+     "OVER_LINE": 15,
+     "UNDER_LINE": 9,
+     "NO_GOGGLES": 48,
+     "TOO_MUCH_INDICATOR": 65,
+     "WRONG_INDICATOR": 13,
+     "NOT_MEASURED": 30,
+     "NO_INDICATOR": 13,
+     "STOPPED_EARLY": 6,
+     "OVERSHOOT": 1,
+     "INDICATOR_LATE": 1
+    }
+   },
+   "sitting": {
+    "withoutMistake": "442/500 (88.4 %)",
+    "codes": {
+     "PIPETTE_IN_BOTTLE": 15,
+     "NO_INDICATOR": 4,
+     "SPILL": 15,
+     "NO_GOGGLES": 7,
+     "WRONG_VOLUME": 46,
+     "NOT_MEASURED": 6,
+     "FAST_NEAR_END": 3,
+     "OVER_LINE": 2,
+     "UNDER_LINE": 2,
+     "TOO_MUCH_INDICATOR": 3,
+     "STOPPED_EARLY": 1
+    },
+    "people": 50,
+    "peopleWithTenGoodLabs": 34,
+    "medianGoodLabs": 10
+   },
+   "standing": {
+    "withoutMistake": "417/500 (83.4 %)",
+    "codes": {
+     "PIPETTE_IN_BOTTLE": 16,
+     "WRONG_VOLUME": 63,
+     "SPILL": 20,
+     "FAST_NEAR_END": 7,
+     "OVER_LINE": 3,
+     "UNDER_LINE": 2,
+     "TOO_MUCH_INDICATOR": 5,
+     "NOT_MEASURED": 4,
+     "NO_GOGGLES": 8,
+     "NO_INDICATOR": 2,
+     "OVERSHOOT": 1,
+     "STOPPED_EARLY": 1
+    },
+    "people": 50,
+    "peopleWithTenGoodLabs": 26,
+    "medianGoodLabs": 10
+   },
+   "eating soup": {
+    "withoutMistake": "336/500 (67.2 %)",
+    "codes": {
+     "NO_GOGGLES": 20,
+     "OVER_LINE": 8,
+     "WRONG_VOLUME": 118,
+     "SPILL": 32,
+     "TOO_MUCH_INDICATOR": 35,
+     "PIPETTE_IN_BOTTLE": 42,
+     "WRONG_INDICATOR": 7,
+     "NO_INDICATOR": 3,
+     "STOPPED_EARLY": 4,
+     "UNDER_LINE": 4,
+     "NOT_MEASURED": 5,
+     "FAST_NEAR_END": 3
+    },
+    "people": 50,
+    "peopleWithTenGoodLabs": 10,
+    "medianGoodLabs": 8
+   },
+   "drinking from a cup": {
+    "withoutMistake": "362/510 (71.0 %)",
+    "codes": {
+     "WRONG_INDICATOR": 6,
+     "TOO_MUCH_INDICATOR": 22,
+     "WRONG_VOLUME": 123,
+     "PIPETTE_IN_BOTTLE": 42,
+     "SPILL": 27,
+     "NOT_MEASURED": 15,
+     "NO_GOGGLES": 13,
+     "NO_INDICATOR": 4,
+     "FAST_NEAR_END": 3,
+     "UNDER_LINE": 1,
+     "OVER_LINE": 2,
+     "INDICATOR_LATE": 1
+    },
+    "people": 51,
+    "peopleWithTenGoodLabs": 13,
+    "medianGoodLabs": 8
+   }
+  }
+ }
+}

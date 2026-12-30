@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const get = (name) => (existsSync(`measure/results/${name}.json`) ? JSON.parse(readFileSync(`measure/results/${name}.json`, 'utf8')) : null);
-const [ph, detector, link, whole, mouse, draw, rooms, reading, reactions, fresh, coach, alone, cost] = ['ph', 'detector', 'link', 'whole', 'mouse', 'draw', 'rooms', 'reading', 'reactions', 'reactions-fresh', 'coach', 'ai-alone', 'cost'].map(get);
+const [ph, detector, link, whole, mouse, draw, rooms, reading, reactions, fresh, coach, alone, cost, hands, before] = ['ph', 'detector', 'link', 'whole', 'mouse', 'draw', 'rooms', 'reading', 'reactions', 'reactions-fresh', 'coach', 'ai-alone', 'cost', 'real-hands', 'real-hands-before'].map(get);
 const out = [];
 const w = (...lines) => out.push(...lines);
 const table = (head, rows) => w('', `| ${head.join(' | ')} |`, `|${head.map(() => ' --- |').join('')}`, ...rows.map((r) => `| ${r.join(' | ')} |`), '');
@@ -20,6 +20,13 @@ w('', '## Mistakes seen by the bench', '', `Robot students made ${detector.summa
 w('Careful robots, with more and more trembling (1.0 is about 0.6 cm and 1.5 degrees):');
 table(['Hand', 'Result'], [...Object.entries(detector.summary.carefulPlays), ...Object.entries(detector.summary.strongTrembling)].map(([hand, r]) => [hand, r.replace(' {}', '').replace(/\{(.+)\}/, (_, list) => `(${list.replaceAll('"', '').replaceAll(':', ' ').replaceAll(',', ', ')})`)]));
 w('Limit: the robots were written by the authors of the rules. This proves that the application is coherent, not that it understands real pupils.');
+
+w('', '## Real hands', '', `The robot decides where to go, and the movements of the forearm of a real person are added to its phone: ${hands.people} people, ${hands.labs} labs each, sitting, standing, eating soup and drinking from a cup. The robot never looks at its hand, so it never corrects it. Everything passes through the code of the application: angles of the phone, filter, bench. Without these movements: ${hands.control.withoutMistake} without mistake.`);
+table(['Movements added', 'First measure', 'After the correction of the pipette', 'People with ten good labs, standing', 'Eating soup'], ['2', '1', '0.5'].map((cut) => [`faster than ${cut} per second`, before.plays[cut].all.withoutMistake, hands.plays[cut].all.withoutMistake, ...['standing', 'eating soup'].map((a) => `${hands.plays[cut][a].peopleWithTenGoodLabs} of ${hands.plays[cut][a].people}`)]));
+w(`The first measure showed a real defect. A pipette already in the beaker crossed the wall of the glass and jumped into the bottle when the hand slid by 6 cm: ${before.plays[1].all.codes.PIPETTE_IN_BOTTLE} false accusations on the second line, ${hands.plays[1].all.codes.PIPETTE_IN_BOTTLE} after the correction. A pipette now leaves a glass by the top.`);
+w('', 'The last line also adds slow movements that were wanted, for example the spoon that goes to the mouth. A pupil who sees the hand drift brings it back: only a real class can measure that.');
+w('', `Movements faster than 1 per second, median of the people, in degrees (side, up, wrist): ${Object.entries(hands.sizeInDegrees[1]).map(([k, v]) => `${k === 'robot' ? 'our imitated trembling' : k} ${v.join(', ')}`).join('; ')}.`);
+w('', `Data: ${hands.source}, licence ${hands.licence}. Limits: the watch is on the wrist, so the movements of the wrist joint are missing. It gives 20 measures per second. These people were not pouring, and did not hold our phone.`);
 
 w('', '## From the phone to the screen', '', `Limit: ${link.limit}. The Wi-Fi of a school must be added.`);
 table(['Path', 'Round trip, median', '95 %', 'Poses per second', 'Longest silence'], ['direct', 'relay', 'direct, 10 % lost', 'direct, 30 % lost'].map((k) => [k, `${link[k].roundTripMs.p50} ms`, `${link[k].roundTripMs.p95} ms`, link[k].posesPerSecond, `${link[k].longestSilenceMs} ms`]));

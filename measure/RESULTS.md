@@ -36,10 +36,28 @@ Careful robots, with more and more trembling (1.0 is about 0.6 cm and 1.5 degree
 | tremor 1.0, reaction 0.40 s | 10/10 without mistake |
 | tremor 2 | 30/30 without mistake |
 | tremor 3 | 30/30 without mistake |
-| tremor 4 | 11/30 without mistake (PIPETTE_IN_BOTTLE 7, TOO_MUCH_INDICATOR 4, FAST_NEAR_END 1, WRONG_INDICATOR 1, WRONG_VOLUME 15) |
-| tremor 6 | 1/30 without mistake (PIPETTE_IN_BOTTLE 14, TOO_MUCH_INDICATOR 5, WRONG_VOLUME 36, SPILL 3, FAST_NEAR_END 2, WRONG_INDICATOR 1, OVER_LINE 1) |
+| tremor 4 | 16/30 without mistake (FAST_NEAR_END 2, TOO_MUCH_INDICATOR 2, WRONG_VOLUME 15) |
+| tremor 6 | 1/30 without mistake (PIPETTE_IN_BOTTLE 14, WRONG_VOLUME 36, FAST_NEAR_END 3, SPILL 3, WRONG_INDICATOR 1, TOO_MUCH_INDICATOR 2, OVER_LINE 1) |
 
 Limit: the robots were written by the authors of the rules. This proves that the application is coherent, not that it understands real pupils.
+
+## Real hands
+
+The robot decides where to go, and the movements of the forearm of a real person are added to its phone: 51 people, 10 labs each, sitting, standing, eating soup and drinking from a cup. The robot never looks at its hand, so it never corrects it. Everything passes through the code of the application: angles of the phone, filter, bench. Without these movements: 10/10 (100.0 %) without mistake.
+
+| Movements added | First measure | After the correction of the pipette | People with ten good labs, standing | Eating soup |
+| --- | --- | --- | --- | --- |
+| faster than 2 per second | 1993/2010 (99.2 %) | 2004/2010 (99.7 %) | 48 of 50 | 50 of 50 |
+| faster than 1 per second | 1893/2010 (94.2 %) | 1940/2010 (96.5 %) | 39 of 50 | 42 of 50 |
+| faster than 0.5 per second | 1445/2010 (71.9 %) | 1557/2010 (77.5 %) | 26 of 50 | 10 of 50 |
+
+The first measure showed a real defect. A pipette already in the beaker crossed the wall of the glass and jumped into the bottle when the hand slid by 6 cm: 69 false accusations on the second line, 11 after the correction. A pipette now leaves a glass by the top.
+
+The last line also adds slow movements that were wanted, for example the spoon that goes to the mouth. A pupil who sees the hand drift brings it back: only a real class can measure that.
+
+Movements faster than 1 per second, median of the people, in degrees (side, up, wrist): our imitated trembling 0.21, 0.35, 0.88; sitting 0.12, 0.12, 0.23; standing 0.33, 0.34, 0.7; eating soup 0.49, 0.6, 1.36; drinking from a cup 0.41, 0.46, 0.72; walking 3.14, 5.45, 4.78.
+
+Data: Weiss, G. (2019). WISDM Smartphone and Smartwatch Activity and Biometrics Dataset. https://doi.org/10.24432/C5HK59, licence CC BY 4.0. Limits: the watch is on the wrist, so the movements of the wrist joint are missing. It gives 20 measures per second. These people were not pouring, and did not hold our phone.
 
 ## From the phone to the screen
 
@@ -62,9 +80,9 @@ Limit: robot student with imitated sensors, four pairs of pages at the same time
 | Lab | Mistakes made on purpose | Mistakes in the report | Seconds | Path |
 | --- | --- | --- | --- | --- |
 | titration-hcl | none | none | 79 | direct |
-| dilution-copper | none | none | 61 | direct |
-| mix-copper-hydroxide | none | none | 40 | direct |
-| titration-vinegar | extra_mL, noGoggles | NO_GOGGLES, OVERSHOOT | 71 | direct |
+| dilution-copper | none | none | 60 | direct |
+| mix-copper-hydroxide | none | none | 43 | direct |
+| titration-vinegar | extra_mL, noGoggles | NO_GOGGLES, OVERSHOOT | 75 | direct |
 
 Without a phone, with real mouse events: goggles, bottle, 30.5 mL poured with the wheel, 0 mL spilled.
 

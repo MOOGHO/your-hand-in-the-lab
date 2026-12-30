@@ -14,8 +14,8 @@
   "strongTrembling": {
    "tremor 2": "30/30 without mistake {}",
    "tremor 3": "30/30 without mistake {}",
-   "tremor 4": "11/30 without mistake {\"PIPETTE_IN_BOTTLE\":7,\"TOO_MUCH_INDICATOR\":4,\"FAST_NEAR_END\":1,\"WRONG_INDICATOR\":1,\"WRONG_VOLUME\":15}",
-   "tremor 6": "1/30 without mistake {\"PIPETTE_IN_BOTTLE\":14,\"TOO_MUCH_INDICATOR\":5,\"WRONG_VOLUME\":36,\"SPILL\":3,\"FAST_NEAR_END\":2,\"WRONG_INDICATOR\":1,\"OVER_LINE\":1}"
+   "tremor 4": "16/30 without mistake {\"FAST_NEAR_END\":2,\"TOO_MUCH_INDICATOR\":2,\"WRONG_VOLUME\":15}",
+   "tremor 6": "1/30 without mistake {\"PIPETTE_IN_BOTTLE\":14,\"WRONG_VOLUME\":36,\"FAST_NEAR_END\":3,\"SPILL\":3,\"WRONG_INDICATOR\":1,\"TOO_MUCH_INDICATOR\":2,\"OVER_LINE\":1}"
   },
   "playsWithASecondMistake": "11/402"
  },

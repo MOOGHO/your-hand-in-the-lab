@@ -52,11 +52,12 @@ The robot student, playing through real pages and WebRTC, found what the tests o
 - the smoothing filter was 33 ms late on small movements, now 17 ms;
 - the bottle could change its target between two cylinders while it was pouring. The target is now chosen where the lip will be, and kept;
 - a short cut of the server removed a hand that was still speaking to the screen directly. It now stays;
-- on a PC without a graphics card the drawing was slow. The page now removes the shadows, the smoothing and some pixels by itself, and about doubles its speed: see "Drawing" in the results.
+- on a PC without a graphics card the drawing was slow. The page now removes the shadows, the smoothing and some pixels by itself, and about doubles its speed: see "Drawing" in the results;
+- with the movements of 51 real people, a pipette already in the beaker crossed the wall of the glass and jumped into the bottle. It now leaves a glass by the top.
 
 ## What we do not know yet
 
-- How it feels with real phones: every movement in our measures is imitated.
+- How it feels with real phones. In our measures a robot decides every movement, and only the shake comes from real people, from a watch on the wrist.
 - iPhone with the certificate made by the classroom PC. On the cloud server the certificate is a normal one.
 - The quality and the delay of DeepSeek on MaaS: our AI measures come from a smaller local model.
 - Whether pupils learn better. Only a test in a class can say it.

@@ -12,6 +12,8 @@
 
 The full texts are in `node_modules/<package>/LICENSE` after `npm ci`.
 
+Data: `measure/real-hands.json` comes from "WISDM Smartphone and Smartwatch Activity and Biometrics Dataset", Gary Weiss, 2019, UCI Machine Learning Repository, https://doi.org/10.24432/C5HK59, licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We changed it: one minute of five activities for each person, watch only, turned into speeds of the forearm. The program is `measure/real-hands-extract.js`.
+
 The aiming filter in `shared/gesture.js` follows the published method "1 Euro Filter" (Casiez, Roussel and Vogel, CHI 2012). The code is ours.
 
 Models called over the network are not part of this repository: DeepSeek V4.1 Flash on Huawei Cloud MaaS, and Qwen 3.5 9B through Ollama during development. The answers in `server/recorded.json` come from Qwen 3.5 9B.
