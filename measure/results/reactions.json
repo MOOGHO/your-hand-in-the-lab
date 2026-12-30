@@ -1,0 +1,283 @@
+{
+ "date": "2026-12-30",
+ "summary": {
+  "model": "qwen3.5:9b",
+  "rightReaction": "20/20 (100 %, 95 % interval 84 % to 100 %)",
+  "falseReactions": 0,
+  "falseStoppedByCode": 0,
+  "falseSentToTeacher": 0,
+  "falseShownToStudent": 0,
+  "rightButRefused": 0,
+  "medianMs": 4023
+ },
+ "rows": [
+  {
+   "a": "copper(II) sulfate",
+   "b": "sodium hydroxide",
+   "wanted": "Cu(OH)2",
+   "effect": "precipitate",
+   "ms": 4539,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Cu^2+ + 2 OH^- = Cu(OH)2"
+  },
+  {
+   "a": "iron(III) chloride",
+   "b": "sodium hydroxide",
+   "wanted": "Fe(OH)3",
+   "effect": "precipitate",
+   "ms": 4127,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Fe^3+ + 3 OH^- = Fe(OH)3"
+  },
+  {
+   "a": "iron(II) sulfate",
+   "b": "sodium hydroxide",
+   "wanted": "Fe(OH)2",
+   "effect": "precipitate",
+   "ms": 4086,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Fe^2+ + 2 OH^- = Fe(OH)2"
+  },
+  {
+   "a": "silver nitrate",
+   "b": "sodium chloride",
+   "wanted": "AgCl",
+   "effect": "precipitate",
+   "ms": 3773,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Ag^+ + Cl^- = AgCl"
+  },
+  {
+   "a": "silver nitrate",
+   "b": "potassium iodide",
+   "wanted": "AgI",
+   "effect": "precipitate",
+   "ms": 3897,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Ag^+ + I^- = AgI"
+  },
+  {
+   "a": "lead(II) nitrate",
+   "b": "potassium iodide",
+   "wanted": "PbI2",
+   "effect": "precipitate",
+   "ms": 3976,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Pb^2+ + 2 I^- = PbI2"
+  },
+  {
+   "a": "barium chloride",
+   "b": "sodium sulfate",
+   "wanted": "BaSO4",
+   "effect": "precipitate",
+   "ms": 3988,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Ba^2+ + SO4^2- = BaSO4"
+  },
+  {
+   "a": "calcium chloride",
+   "b": "sodium carbonate",
+   "wanted": "CaCO3",
+   "effect": "precipitate",
+   "ms": 4076,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Ca^2+ + CO3^2- = CaCO3"
+  },
+  {
+   "a": "hydrochloric acid",
+   "b": "sodium carbonate",
+   "wanted": "CO2",
+   "effect": "gas",
+   "ms": 4687,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "2 H^+ + CO3^2- = CO2 + H2O"
+  },
+  {
+   "a": "iron(III) chloride",
+   "b": "potassium thiocyanate",
+   "wanted": "FeSCN^2+",
+   "effect": "colour",
+   "ms": 4119,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": true,
+   "problems": [],
+   "equation": "Fe^3+ + SCN^- = FeSCN^2+"
+  },
+  {
+   "a": "magnesium chloride",
+   "b": "sodium hydroxide",
+   "wanted": "Mg(OH)2",
+   "effect": "precipitate",
+   "ms": 4043,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": false,
+   "problems": [],
+   "equation": "Mg^2+ + 2 OH^- = Mg(OH)2"
+  },
+  {
+   "a": "nickel(II) sulfate",
+   "b": "sodium hydroxide",
+   "wanted": "Ni(OH)2",
+   "effect": "precipitate",
+   "ms": 4080,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": false,
+   "problems": [],
+   "equation": "Ni^2+ + 2 OH^- = Ni(OH)2"
+  },
+  {
+   "a": "lead(II) nitrate",
+   "b": "sodium sulfate",
+   "wanted": "PbSO4",
+   "effect": "precipitate",
+   "ms": 4130,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": false,
+   "problems": [],
+   "equation": "Pb^2+ + SO4^2- = PbSO4"
+  },
+  {
+   "a": "silver nitrate",
+   "b": "potassium bromide",
+   "wanted": "AgBr",
+   "effect": "precipitate",
+   "ms": 3955,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": false,
+   "problems": [],
+   "equation": "Ag^+ + Br^- = AgBr"
+  },
+  {
+   "a": "copper(II) sulfate",
+   "b": "sodium sulfide",
+   "wanted": "CuS",
+   "effect": "precipitate",
+   "ms": 4023,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": false,
+   "problems": [],
+   "equation": "Cu^2+ + S^2- = CuS"
+  },
+  {
+   "a": "barium chloride",
+   "b": "sulfuric acid",
+   "wanted": "BaSO4",
+   "effect": "precipitate",
+   "ms": 4005,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": true,
+   "known": false,
+   "problems": [],
+   "equation": "Ba^2+ + SO4^2- = BaSO4"
+  },
+  {
+   "a": "sodium chloride",
+   "b": "potassium nitrate",
+   "wanted": null,
+   "effect": "none",
+   "ms": 1917,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": false,
+   "known": false,
+   "problems": [
+    "the AI says that nothing visible happens"
+   ],
+   "equation": null
+  },
+  {
+   "a": "sodium sulfate",
+   "b": "potassium chloride",
+   "wanted": null,
+   "effect": "none",
+   "ms": 1934,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": false,
+   "known": false,
+   "problems": [
+    "the AI says that nothing visible happens"
+   ],
+   "equation": null
+  },
+  {
+   "a": "ammonium nitrate",
+   "b": "sodium chloride",
+   "wanted": null,
+   "effect": "none",
+   "ms": 1923,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": false,
+   "known": false,
+   "problems": [
+    "the AI says that nothing visible happens"
+   ],
+   "equation": null
+  },
+  {
+   "a": "copper(II) sulfate",
+   "b": "sodium chloride",
+   "wanted": null,
+   "effect": "none",
+   "ms": 1894,
+   "model": "qwen3.5:9b",
+   "truth": true,
+   "accepted": false,
+   "known": false,
+   "problems": [
+    "the AI says that nothing visible happens"
+   ],
+   "equation": null
+  }
+ ]
+}

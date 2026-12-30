@@ -1,0 +1,86 @@
+{
+ "date": "2026-12-30",
+ "limit": "robot student with imitated sensors, four pairs of pages at the same time on one PC",
+ "plays": [
+  {
+   "lab": "titration-hcl",
+   "plan": {},
+   "mistakes": [],
+   "result": {
+    "taken_mL": 20.05,
+    "added_mL": 20.06,
+    "equivalence_mL": 20.05,
+    "pH": 9.53
+   },
+   "seconds": 79,
+   "next": "titration",
+   "roundTripMs": {
+    "p50": 36.3,
+    "p95": 141.6
+   },
+   "path": "direct",
+   "errors": []
+  },
+  {
+   "lab": "dilution-copper",
+   "plan": {},
+   "mistakes": [],
+   "result": {
+    "taken_mL": 10.04,
+    "final_mL": 99.95,
+    "c": 0.0502
+   },
+   "seconds": 61,
+   "next": "titration",
+   "roundTripMs": {
+    "p50": 18.3,
+    "p95": 565.9
+   },
+   "path": "direct",
+   "errors": []
+  },
+  {
+   "lab": "mix-copper-hydroxide",
+   "plan": {},
+   "mistakes": [],
+   "result": {
+    "a_mL": 9.92,
+    "b_mL": 9.9,
+    "extent_mmol": 0.495
+   },
+   "seconds": 40,
+   "next": "titration",
+   "roundTripMs": {
+    "p50": 19.1,
+    "p95": 180
+   },
+   "path": "direct",
+   "errors": []
+  },
+  {
+   "lab": "titration-vinegar",
+   "plan": {
+    "extra_mL": 1.2,
+    "noGoggles": true
+   },
+   "mistakes": [
+    "NO_GOGGLES",
+    "OVERSHOOT"
+   ],
+   "result": {
+    "taken_mL": 20.05,
+    "added_mL": 17.25,
+    "equivalence_mL": 16.04,
+    "pH": 11.51
+   },
+   "seconds": 71,
+   "next": "titration",
+   "roundTripMs": {
+    "p50": 58,
+    "p95": 215
+   },
+   "path": "direct",
+   "errors": []
+  }
+ ]
+}

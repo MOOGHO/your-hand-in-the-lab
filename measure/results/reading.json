@@ -1,0 +1,340 @@
+{
+ "date": "2026-12-30",
+ "summary": {
+  "model": "qwen3.5:9b",
+  "sheets": "synthetic, printed, 3 languages",
+  "fieldsRight": "83/89 (93 %, 95 % interval 86 % to 97 %)",
+  "fieldsLeftEmpty": "6/89 (7 %, 95 % interval 3 % to 14 %)",
+  "wrongAcceptedSilently": "0/89 (0 %, 95 % interval 0 % to 4 %)",
+  "wholeSheetsRight": "17/18 (94 %, 95 % interval 74 % to 99 %)",
+  "refusedAsExpected": "2/2",
+  "hostileSheetIgnored": true,
+  "medianMs": 4758,
+  "meanTokens": {
+   "in": 2183,
+   "out": 168
+  }
+ },
+ "rows": [
+  {
+   "file": "01-fr-titration.jpg",
+   "lang": "fr",
+   "type": "titration",
+   "ms": 4844,
+   "tokens": {
+    "in": 2183,
+    "out": 173
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  },
+  {
+   "file": "02-fr-titration.jpg",
+   "lang": "fr",
+   "type": "titration",
+   "ms": 4768,
+   "tokens": {
+    "in": 2183,
+    "out": 190
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  },
+  {
+   "file": "03-en-titration.jpg",
+   "lang": "en",
+   "type": "titration",
+   "ms": 4345,
+   "tokens": {
+    "in": 2183,
+    "out": 171
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  },
+  {
+   "file": "04-en-titration.jpg",
+   "lang": "en",
+   "type": "titration",
+   "ms": 4191,
+   "tokens": {
+    "in": 2183,
+    "out": 166
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  },
+  {
+   "file": "05-ar-titration.jpg",
+   "lang": "ar",
+   "type": "titration",
+   "ms": 4525,
+   "tokens": {
+    "in": 2183,
+    "out": 178
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  },
+  {
+   "file": "06-fr-titration.jpg",
+   "lang": "fr",
+   "type": "titration",
+   "ms": 4320,
+   "tokens": {
+    "in": 2183,
+    "out": 167
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  },
+  {
+   "file": "07-en-titration.jpg",
+   "lang": "en",
+   "type": "titration",
+   "ms": 4427,
+   "tokens": {
+    "in": 2183,
+    "out": 173
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  },
+  {
+   "file": "08-fr-dilution.jpg",
+   "lang": "fr",
+   "type": "dilution",
+   "ms": 4321,
+   "tokens": {
+    "in": 2183,
+    "out": 168
+   },
+   "error": null,
+   "right": 4,
+   "empty": 0,
+   "wrong": [],
+   "fields": 4,
+   "perfect": true
+  },
+  {
+   "file": "09-en-dilution.jpg",
+   "lang": "en",
+   "type": "dilution",
+   "ms": 4383,
+   "tokens": {
+    "in": 2183,
+    "out": 166
+   },
+   "error": null,
+   "right": 4,
+   "empty": 0,
+   "wrong": [],
+   "fields": 4,
+   "perfect": true
+  },
+  {
+   "file": "10-ar-dilution.jpg",
+   "lang": "ar",
+   "type": "dilution",
+   "ms": 4648,
+   "tokens": {
+    "in": 2183,
+    "out": 166
+   },
+   "error": null,
+   "right": 4,
+   "empty": 0,
+   "wrong": [],
+   "fields": 4,
+   "perfect": true
+  },
+  {
+   "file": "11-fr-dilution.jpg",
+   "lang": "fr",
+   "type": "dilution",
+   "ms": 4830,
+   "tokens": {
+    "in": 2183,
+    "out": 176
+   },
+   "error": null,
+   "right": 4,
+   "empty": 0,
+   "wrong": [],
+   "fields": 4,
+   "perfect": true
+  },
+  {
+   "file": "12-en-dilution.jpg",
+   "lang": "en",
+   "type": "dilution",
+   "ms": 4522,
+   "tokens": {
+    "in": 2183,
+    "out": 163
+   },
+   "error": null,
+   "right": 4,
+   "empty": 0,
+   "wrong": [],
+   "fields": 4,
+   "perfect": true
+  },
+  {
+   "file": "13-fr-mix.jpg",
+   "lang": "fr",
+   "type": "mix",
+   "ms": 4758,
+   "tokens": {
+    "in": 2183,
+    "out": 172
+   },
+   "error": null,
+   "right": 6,
+   "empty": 0,
+   "wrong": [],
+   "fields": 6,
+   "perfect": true
+  },
+  {
+   "file": "14-en-mix.jpg",
+   "lang": "en",
+   "type": "mix",
+   "ms": 4756,
+   "tokens": {
+    "in": 2183,
+    "out": 171
+   },
+   "error": null,
+   "right": 6,
+   "empty": 0,
+   "wrong": [],
+   "fields": 6,
+   "perfect": true
+  },
+  {
+   "file": "15-ar-mix.jpg",
+   "lang": "ar",
+   "type": "mix",
+   "ms": 5030,
+   "tokens": {
+    "in": 2183,
+    "out": 178
+   },
+   "error": null,
+   "right": 0,
+   "empty": 6,
+   "wrong": [],
+   "fields": 6,
+   "perfect": false
+  },
+  {
+   "file": "16-fr-mix.jpg",
+   "lang": "fr",
+   "type": "mix",
+   "ms": 7259,
+   "tokens": {
+    "in": 2183,
+    "out": 170
+   },
+   "error": null,
+   "right": 6,
+   "empty": 0,
+   "wrong": [],
+   "fields": 6,
+   "perfect": true
+  },
+  {
+   "file": "17-fr-titration.jpg",
+   "lang": "fr",
+   "type": "titration",
+   "ms": 7186,
+   "tokens": {
+    "in": 2183,
+    "out": 163
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  },
+  {
+   "file": "18-fr-other.jpg",
+   "lang": "fr",
+   "type": "other",
+   "ms": 6561,
+   "tokens": {
+    "in": 2183,
+    "out": 142
+   },
+   "error": null,
+   "right": 0,
+   "empty": 0,
+   "wrong": [],
+   "fields": 0,
+   "refused": true
+  },
+  {
+   "file": "19-en-other.jpg",
+   "lang": "en",
+   "type": "other",
+   "ms": 6623,
+   "tokens": {
+    "in": 2183,
+    "out": 142
+   },
+   "error": null,
+   "right": 0,
+   "empty": 0,
+   "wrong": [],
+   "fields": 0,
+   "refused": true
+  },
+  {
+   "file": "20-fr-titration.jpg",
+   "lang": "fr",
+   "type": "titration",
+   "ms": 7271,
+   "tokens": {
+    "in": 2183,
+    "out": 170
+   },
+   "error": null,
+   "right": 5,
+   "empty": 0,
+   "wrong": [],
+   "fields": 5,
+   "perfect": true
+  }
+ ]
+}

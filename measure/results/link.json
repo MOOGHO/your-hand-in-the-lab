@@ -1,0 +1,79 @@
+{
+ "date": "2026-12-30",
+ "limit": "phone page and screen page on the same PC, screen at 60 images per second, imitated sensors",
+ "direct": {
+  "roundTripMs": {
+   "n": 502,
+   "p50": 11.1,
+   "p95": 18.8,
+   "max": 21.9
+  },
+  "posesPerSecond": 63,
+  "longestSilenceMs": 21,
+  "path": "direct",
+  "errors": []
+ },
+ "relay": {
+  "roundTripMs": {
+   "n": 41,
+   "p50": 15.6,
+   "p95": 23.1,
+   "max": 26.2
+  },
+  "posesPerSecond": 31,
+  "longestSilenceMs": 63,
+  "path": "relay",
+  "errors": []
+ },
+ "direct, 10 % lost": {
+  "roundTripMs": {
+   "n": 404,
+   "p50": 14.1,
+   "p95": 22.9,
+   "max": 26.4
+  },
+  "posesPerSecond": 55,
+  "longestSilenceMs": 50,
+  "path": "direct",
+  "errors": []
+ },
+ "direct, 30 % lost": {
+  "roundTripMs": {
+   "n": 236,
+   "p50": 13.8,
+   "p95": 21.9,
+   "max": 24.5
+  },
+  "posesPerSecond": 44,
+  "longestSilenceMs": 93,
+  "path": "direct",
+  "errors": []
+ },
+ "directPathDies": [
+  {
+   "silenceMs": 327,
+   "path": "relay"
+  },
+  {
+   "silenceMs": 324,
+   "path": "relay"
+  },
+  {
+   "silenceMs": 340,
+   "path": "relay"
+  },
+  {
+   "silenceMs": 316,
+   "path": "relay"
+  },
+  {
+   "silenceMs": 325,
+   "path": "relay"
+  }
+ ],
+ "serverLineDies": {
+  "longestSilenceMs": 25,
+  "seatAfter": 1,
+  "handsOnScreen": 1
+ }
+}

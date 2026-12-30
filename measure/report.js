@@ -18,7 +18,7 @@ w('The engine is the reference of this table, and it was checked against the ind
 
 w('', '## Mistakes seen by the bench', '', `Robot students made ${detector.summary.mistakesMadeOnPurpose} mistakes on purpose, ${Object.keys(detector.seen).length} kinds. Found: ${detector.summary.found}.`, '');
 w('Careful robots, with more and more trembling (1.0 is about 0.6 cm and 1.5 degrees):');
-table(['Hand', 'Result'], [...Object.entries(detector.summary.carefulPlays), ...Object.entries(detector.summary.strongTrembling)]);
+table(['Hand', 'Result'], [...Object.entries(detector.summary.carefulPlays), ...Object.entries(detector.summary.strongTrembling)].map(([hand, r]) => [hand, r.replace(' {}', '').replace(/\{(.+)\}/, (_, list) => `(${list.replaceAll('"', '').replaceAll(':', ' ').replaceAll(',', ', ')})`)]));
 w('Limit: the robots were written by the authors of the rules. This proves that the application is coherent, not that it understands real pupils.');
 
 w('', '## From the phone to the screen', '', `Limit: ${link.limit}. The Wi-Fi of a school must be added.`);
