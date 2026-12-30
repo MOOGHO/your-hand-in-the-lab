@@ -2,9 +2,11 @@
 // MySQL needs a real one: TEST_DATABASE_URL=mysql://user@host:port/base npm test
 
 import assert from 'node:assert/strict';
+import { EventEmitter } from 'node:events';
 import net from 'node:net';
 import { test } from 'node:test';
 import { sleep, startServer } from '../measure/browser.js';
+import { Rooms } from '../server/rooms.js';
 import { Store } from '../server/store.js';
 
 async function fakeRedis() {
@@ -71,6 +73,22 @@ test('with Redis, a class finds its room and its hands again after a restart of 
   } finally {
     second.stop();
   }
+});
+
+test('a class open all day is kept, an abandoned room is forgotten', () => {
+  const kept = new Map();
+  const memory = { save: (room) => kept.set(room.code, structuredClone(room)), forget: (code) => kept.delete(code) };
+  const rooms = new Rooms({ memory });
+  const [open, empty] = [rooms.create(), rooms.create()];
+  const socket = Object.assign(new EventEmitter(), { readyState: 1, OPEN: 1, send() {}, close() {}, terminate() {} });
+  rooms.connect(socket, '10.0.0.2');
+  socket.emit('message', JSON.stringify({ type: 'screen', room: open.room, owner: open.owner }), false);
+  const hour = 3600000;
+  for (let h = 1; h <= 8; h++) rooms.sweep(Date.now() + h * hour);
+  assert.deepEqual([...kept.keys()], [open.room]);
+  assert.ok(kept.get(open.room).used > Date.now() + 5 * hour);
+  assert.equal(rooms.owned(empty.room, empty.owner), null);
+  socket.emit('close');
 });
 
 const url = process.env.TEST_DATABASE_URL;

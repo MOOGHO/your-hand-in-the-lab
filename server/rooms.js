@@ -192,6 +192,11 @@ export class Rooms {
   sweep(now = Date.now()) {
     for (const room of this.#rooms.values()) {
       this.#forget(room);
+      // A class that stays open all day must not look abandoned after a restart.
+      if (room.screen && now - room.used > IDLE_MS / 2) {
+        room.used = now;
+        this.#save(room);
+      }
       if (room.screen || now - room.used <= IDLE_MS) continue;
       this.#rooms.delete(room.code);
       this.memory?.forget(room.code);

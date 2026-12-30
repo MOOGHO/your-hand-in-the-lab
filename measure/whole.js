@@ -12,6 +12,8 @@ const browser = await launch();
 async function whole(lab, plan = {}, lang = 'en') {
   const { screen, hand } = await openPair(browser, server, { lab, lang });
   await hand.until(`handLine.path === 'direct'`);
+  // Four pages at once are slow on one PC: the pictures keep the complete drawing.
+  if (pictures) await screen.run('labScreen.scene.light = true');
   await screen.run(`import('/shared/bot.js').then(({ Student }) => { window.student = new Student(labScreen.bench, { seed: 3, reaction: 0.2, plan: ${JSON.stringify(plan)} }); })`);
   let grab = false;
   let steps = 0;
