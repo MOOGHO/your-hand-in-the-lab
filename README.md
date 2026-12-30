@@ -2,7 +2,7 @@
 
 A chemistry bench on the classroom screen. The phone is the student's hand: raise the phone and the hand rises, press and it holds the glass, turn the wrist and it pours. The reaction happens live, and the lab says what went wrong and why.
 
-![A titration played with a phone](docs/images/titration-hcl.png)
+![The phone page and the classroom screen at the same moment: the pupil pours without goggles and the screen says it](docs/images/phone-and-screen.png)
 
 ## Try it in two minutes
 
@@ -43,7 +43,9 @@ Without a key, the AI answers come from a file of recorded answers, and the scre
 | `infra/`, `.codeartsdoer/skills/` | Huawei Cloud server, and the skill that lets CodeArts Agent deploy it |
 | `docs/` | [The stack](docs/stack.md) and the [five reviews](docs/reviews) that attacked it |
 
-The AI never computes. We measured it as the engine: see "The AI alone" in the results.
+The AI never computes. We asked a local model for the pH of 30 mixtures. A right answer would be on the line:
+
+<img src="docs/images/ai-alone.png" alt="pH given by the AI alone against the exact pH: 8 answers of 30 are right within 0.2" width="460">
 
 ## Check our numbers
 
@@ -55,14 +57,38 @@ node measure/link.js           # WebRTC, server path, cuts (needs Chrome or Edge
 node measure/whole.js          # four whole labs through the real chain, about 90 seconds
 node measure/mouse.js          # the same gestures with a mouse
 node measure/draw.js           # images per second, also without a graphics card
+node measure/pictures.js       # the figures of this page
 npm run report                 # writes measure/RESULTS.md
 ```
 
 The AI measures need a model: `AI_MODE=ollama` with `qwen3.5:9b`, or `AI_MODE=maas` with a key. First `node measure/sheets.js` makes the photos, then `measure/reading.js`, `reactions.js`, `coach.js`, `ai-alone.js`, `cost.js`.
 
-## Use the AI of Huawei Cloud
+## The data
 
-Copy `.env.example` to `.env`, set `AI_MODE=maas` and `MAAS_API_KEY`. MaaS asks for an enterprise account of Huawei Cloud, and answers from Hong Kong. To put the server online, read [infra/README.md](infra/README.md).
+Every measure uses data made by the programs of `measure/`, with fixed seeds and known answers.
+
+| Data | What it tests |
+| --- | --- |
+| 37 mixtures with a pH calculated by a second program | the chemistry engine |
+| 582 plays of labs: 402 with one mistake made on purpose, 180 careful with more and more trembling | the mistake detector |
+| 20 photos of lab sheets in English, French and Arabic, tilted, blurred and shaded | the reading of sheets |
+| 34 pairs of products: 20 to correct the prompt, 14 kept apart and used once | the naming of reactions |
+| 201 mistakes and 67 requests for a next lab | the explanations and the next labs |
+
+![A French sheet and an Arabic sheet, with what the application understood](docs/images/sheet-to-lab.png)
+
+## Choose the AI
+
+Copy `.env.example` to `.env`, then:
+
+| `AI_MODE` | Where the AI runs | What it needs |
+| --- | --- | --- |
+| `replay` | nowhere: recorded answers | nothing |
+| `maas` | Huawei Cloud MaaS, Hong Kong | `MAAS_API_KEY`, from an [enterprise account](https://support.huaweicloud.com/intl/en-us/maas_faq/maas_faq_0014.html) |
+| `api` | another OpenAI-compatible provider | `AI_URL`, `AI_KEY`, `AI_MODEL` |
+| `ollama` | the PC of the classroom | [Ollama](https://ollama.com) with `qwen3.5:9b` |
+
+The application itself runs on Huawei Cloud with an individual account. To put the server online, read [infra/README.md](infra/README.md).
 
 ## What is not proved yet
 

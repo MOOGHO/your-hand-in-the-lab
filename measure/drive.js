@@ -16,7 +16,7 @@ export async function openPair(browser, server, { lab = 'titration-hcl', phone =
   const screen = await browser.page(`${server.url}/screen/?lang=${lang}&lab=${lab}`, { w, h, before: sixty && SIXTY });
   await screen.until('window.labScreen?.frames > 5');
   const link = (await screen.run(`document.querySelector('#simulator').href`)).replace('?touch&auto', phone);
-  const hand = await browser.page(link, { w: 390, h: 780, mobile: true });
+  const hand = await browser.page(link, { w: 390, h: 780, mobile: true, before: `try { localStorage.lang = '${lang}' } catch {}` });
   await hand.until(`document.querySelector('#open')?.textContent`);
   await hand.run(`${pointAt(0, 23)}; window.keep = setInterval(() => ${pointAt(0, 23)}, 50); document.querySelector('#open').click()`);
   await hand.until('window.handLine?.seat');
