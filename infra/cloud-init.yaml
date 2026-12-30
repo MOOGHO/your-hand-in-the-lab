@@ -1,0 +1,65 @@
+#cloud-config
+package_update: true
+packages: [caddy, xz-utils]
+users:
+  - default
+  - name: lab
+    system: true
+    shell: /usr/sbin/nologin
+    homedir: /opt/hand-lab
+write_files:
+  - path: /etc/caddy/Caddyfile
+    content: |
+      ${site} {
+        encode gzip
+        reverse_proxy 127.0.0.1:8080
+      }
+  - path: /etc/systemd/system/hand-lab.service
+    content: |
+      [Unit]
+      Description=Your Hand in the Lab
+      After=network-online.target
+      Wants=network-online.target
+      ConditionPathExists=/opt/hand-lab/server/index.js
+
+      [Service]
+      User=lab
+      WorkingDirectory=/opt/hand-lab
+      EnvironmentFile=/etc/hand-lab.env
+      ExecStart=/usr/local/bin/node server/index.js
+      Restart=always
+      StateDirectory=hand-lab
+      NoNewPrivileges=true
+      ProtectSystem=strict
+      ProtectHome=true
+      PrivateTmp=true
+
+      [Install]
+      WantedBy=multi-user.target
+  - path: /etc/hand-lab.env
+    permissions: "0600"
+    content: |
+      BEHIND_PROXY=1
+      HOST=127.0.0.1
+      HTTP_PORT=8080
+      DATABASE=/var/lib/hand-lab/lab.db
+      AI_MODE=replay
+  - path: /usr/local/sbin/install-node
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      # The official build of Node, checked with its published SHA-256.
+      set -eu
+      cd "$(mktemp -d)"
+      base=https://nodejs.org/dist/latest-v24.x
+      curl -fsSLO "$base/SHASUMS256.txt"
+      file=$(awk '/linux-x64.tar.xz$/ { print $2 }' SHASUMS256.txt)
+      curl -fsSLO "$base/$file"
+      grep " $file\$" SHASUMS256.txt | sha256sum -c -
+      tar -xJf "$file" -C /usr/local --strip-components=1
+runcmd:
+  - /usr/local/sbin/install-node
+  - mkdir -p /opt/hand-lab
+  - systemctl daemon-reload
+  - systemctl enable hand-lab
+  - systemctl restart caddy
