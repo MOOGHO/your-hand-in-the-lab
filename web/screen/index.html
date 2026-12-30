@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Hand in the Lab</title>
+<link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="screen.css">
+</head>
+<body>
+<div id="paper">
+  <section id="lobby">
+    <header><h1></h1><nav id="languages"></nav></header>
+    <h2 data-t="chooseLab"></h2>
+    <ul id="labs"></ul>
+    <h2 data-t="sheet"></h2>
+    <p data-t="sheetHelp"></p>
+    <label class="button" id="file"><span data-t="photo"></span><input type="file" accept="image/*"></label>
+    <p id="samples"><span data-t="samples"></span></p>
+    <h2 data-t="mixTitle"></h2>
+    <form id="mix"><input name="a" maxlength="50" required value="CuSO4"><input name="b" maxlength="50" required value="NaOH"><button data-t="mixAsk"></button></form>
+    <p id="note" role="status"></p>
+  </section>
+  <section id="draft" hidden>
+    <h1 data-t="check"></h1>
+    <table><thead><tr><th></th><th data-t="printed"></th><th data-t="understood"></th></tr></thead><tbody></tbody></table>
+    <p id="draft-note"></p>
+    <form id="approve"><label><span data-t="pin"></span><input name="pin" inputmode="numeric" autocomplete="off" maxlength="12" required></label><button data-t="approve"></button><button type="button" data-t="back" data-back></button></form>
+  </section>
+  <section id="sheet" hidden>
+    <h1 id="lab-title"></h1>
+    <dl id="data"></dl>
+    <ol id="steps"></ol>
+    <div id="report" hidden>
+      <h2 id="verdict"></h2>
+      <ul id="mistakes"></ul>
+      <div id="next" hidden><h2 data-t="next"></h2><p id="next-title"></p><p id="next-source"></p><button id="next-start" data-t="start"></button></div>
+    </div>
+    <footer><button id="finish" data-t="finish"></button><button id="pause" data-t="pause"></button><button id="restart" data-t="restart"></button><button data-back data-t="back"></button></footer>
+    <p id="model" data-t="model"></p>
+  </section>
+</div>
+<div id="bench">
+  <canvas id="view"></canvas>
+  <div id="labels"></div>
+  <canvas id="lens" width="380" height="380" hidden></canvas>
+  <aside id="join">
+    <div id="qr"></div>
+    <p data-t="join"></p>
+    <button id="other" data-t="otherAddress"></button>
+    <p><a id="simulator" target="_blank" rel="opener" data-t="simulator"></a></p>
+    <button id="robot" data-t="robot"></button>
+  </aside>
+  <p id="message" role="status" hidden></p>
+  <p id="link"></p>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
