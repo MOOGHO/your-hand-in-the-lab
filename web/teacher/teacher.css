@@ -77,6 +77,17 @@ th, td { text-align: start; padding: .45em .8em .45em 0; border-bottom: 1px soli
 #answers table { width: auto; margin-bottom: 1.2rem; }
 #answers tr:first-child > * { padding-top: 0; }
 #answers th { white-space: nowrap; padding-inline-end: 1.4rem; }
+#numbers { display: flex; flex-wrap: wrap; gap: .35rem; max-width: none; }
+#numbers button { min-width: 2.6rem; padding: .3em .5em; }
+#pages article { display: none; border: 1px solid var(--rule); padding: 1.2rem 1.6rem; max-width: 46rem; margin: 1rem 0; }
+#pages article.chosen { display: block; }
+#pages :is(h3, h4) { margin: 0; font-size: 1.25rem; }
+#pages h4 { font-size: 1rem; margin-top: 1.1rem; }
+#pages ul { margin: 0; padding-inline-start: 1.2rem; }
+#pages li { margin-top: .6rem; }
+#pages p { margin: .2rem 0; max-width: 66ch; }
+.strong { font-weight: 700; }
+.line { height: 1.7rem; border-bottom: 1px solid var(--rule); }
 @media (max-width: 760px) { :is(#figures, #new) { grid-template-columns: 1fr; } h1 { font-size: 1.6rem; } .empty #invite { flex-direction: column; align-items: start; } }
 @media print {
   body > header, #invite, #results > :not(#sheet), .buttons { display: none !important; }
@@ -84,4 +95,9 @@ th, td { text-align: start; padding: .45em .8em .45em 0; border-bottom: 1px soli
   #sheet h2 { margin-top: 0; }
   #questions li { margin-bottom: 5.5cm; break-inside: avoid; }
   #answers { break-before: page; }
+  body.slips #results > #sheet { display: none !important; }
+  body.slips #results > #slips { display: block !important; }
+  #slips > :not(#pages) { display: none; }
+  #pages article { display: block; border: 0; padding: 0; margin: 0; max-width: none; break-after: page; }
+  #pages article:last-child { break-after: auto; }
 }

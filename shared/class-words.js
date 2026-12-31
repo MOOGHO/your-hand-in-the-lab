@@ -73,6 +73,17 @@ const WORDS = {
   rightAnswer: { en: 'right answer', fr: 'bonne réponse', ar: 'الجواب الصحيح' },
   otherNumbers: { en: 'Other numbers', fr: 'Autres nombres', ar: 'أعداد أخرى' },
   print: { en: 'Print', fr: 'Imprimer', ar: 'طباعة' },
+  slips: { en: 'One sheet per student', fr: 'Une fiche par élève', ar: 'ورقة لكل تلميذ' },
+  slipsHelp: { en: 'What went wrong, what it changed, and what to work on. Read one here, or print them all and give them back.', fr: 'Ce qui n’a pas marché, ce que cela a changé, et quoi travailler. Lisez-en une ici, ou imprimez-les toutes pour les rendre.', ar: 'ما الذي لم ينجح، وما الذي غيره، وما يجب العمل عليه. اقرؤوا ورقة هنا أو اطبعوها كلها لإرجاعها.' },
+  printSlips: { en: 'Print all the sheets', fr: 'Imprimer toutes les fiches', ar: 'طباعة كل الأوراق' },
+  foundTrue: { en: 'You found {found} mol/L. The true concentration is {real} mol/L.', fr: 'Tu as trouvé {found} mol/L. La vraie concentration est {real} mol/L.', ar: 'وجدت {found} mol/L. التركيز الحقيقي هو {real} mol/L.' },
+  rightGestures: { en: 'Done well: {list}.', fr: 'Bien fait : {list}.', ar: 'أنجز جيدا: {list}.' },
+  advice: { en: 'Advice:', fr: 'Conseil :', ar: 'نصيحة:' },
+  understand: { en: 'To understand', fr: 'À comprendre', ar: 'للفهم' },
+  youWrote: { en: 'You wrote:', fr: 'Tu as écrit :', ar: 'كتبت:' },
+  progress: { en: 'Second titration: your gap went from {before} to {after}.', fr: 'Deuxième dosage : ton écart est passé de {before} à {after}.', ar: 'المعايرة الثانية: انتقل الفرق من {before} إلى {after}.' },
+  homework: { en: 'To do at home', fr: 'À faire à la maison', ar: 'للإنجاز في البيت' },
+  remark: { en: 'Remark of the teacher', fr: 'Remarque du professeur', ar: 'ملاحظة الأستاذ' },
   wrongKey: { en: 'This class cannot be opened with this link.', fr: 'Ce lien n’ouvre pas cette classe.', ar: 'هذا الرابط لا يفتح هذا القسم.' },
 };
 

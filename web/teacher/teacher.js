@@ -1,9 +1,10 @@
 // The page of the teacher: open a class, then see which gesture spoiled the results, and print the exercises.
 
-import { LIMIT, LINKS, classReport } from '/shared/class.js';
+import { homeworkOf, sheetOf } from '/shared/advice.js';
+import { LIMIT, LINKS, classReport, flaskOf } from '/shared/class.js';
 import { answerOf, ideaOf, isAside, linkName, notionName, questionOf, reasoningOf, shortOf, signed, word } from '/shared/class-words.js';
 import { sheetFor } from '/shared/exercises.js';
-import { formatNumber, titleOf } from '/shared/i18n.js';
+import { formatNumber, titleOf, ui } from '/shared/i18n.js';
 import { LABS } from '/shared/labs.js';
 import { LANGUAGES } from '/shared/messages.js';
 
@@ -28,7 +29,7 @@ const [code, key] = location.hash.slice(1).split('.');
 const IDEAS = ['dilution', 'noEffect', 'reversed', 'unknown', 'right'];
 const SAMPLES = ['titration-fr', 'titration-ar'];
 const FIELDS = { analyte_name: 'inFlask', analyte_concentration: 'inFlask', analyte_volume: 'inFlask', titrant_name: 'inBurette', titrant_concentration: 'inBurette' };
-const state = { labs: LABS.filter((l) => l.lab.type === 'titration'), sheet: null, data: null, seed: 1 };
+const state = { labs: LABS.filter((l) => l.lab.type === 'titration'), sheet: null, data: null, seed: 1, slip: null };
 
 async function api(path, body, headers = {}) {
   const response = await fetch(`/api/${path}`, body && { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
@@ -182,6 +183,7 @@ function show() {
       last ? percent(last.total) : '', element('td', mistakes.filter(isAside).map((m) => shortOf(m, lang)).join(', '), { className: 'small' })])),
   );
   sheet(report);
+  slips(pupils);
 }
 
 // The sentences stand under the idea that the AI gave them, so the teacher can check it.
@@ -255,6 +257,79 @@ $('others').onclick = () => {
   show();
 };
 $('print').onclick = () => print();
+
+// --- One sheet per student --------------------------------------------------------
+
+function slips(pupils) {
+  const known = pupils.filter((p) => p.prices);
+  $('slips').hidden = !known.length;
+  if (!known.some((p) => p.pupil === state.slip)) state.slip = (known.find((p) => p.prices.wrong.length) ?? known[0])?.pupil;
+  const choose = () => {
+    [...$('numbers').children].forEach((b) => b.setAttribute('aria-pressed', Number(b.textContent) === state.slip));
+    for (const page of $('pages').children) page.classList.toggle('chosen', Number(page.dataset.pupil) === state.slip);
+  };
+  $('numbers').replaceChildren(...known.map(({ pupil }) => element('button', pupil, { onclick: () => {
+    state.slip = pupil;
+    choose();
+  } })));
+  $('pages').replaceChildren(...known.map(slip));
+  choose();
+}
+
+function slip(p) {
+  const { wrong, asides, right, reason, good } = sheetOf(p, lang);
+  const page = element('article');
+  page.dataset.pupil = p.pupil;
+  const own = flaskOf(state.data.lab, code, p.pupil, 1);
+  page.append(element('h3', `${w('student')} ${p.pupil}`), element('p', titleOf(state.data.lab, lang)), element('p', `${w('foundTrue', { found: p.found, real: own.analyte.c })} ${w('gap')}${lang === 'fr' ? ' ' : ''}: ${percent(p.prices.total)}`));
+  if (p.prices.hidden) page.append(element('p', w('hides'), { className: 'strong' }));
+  const advice = (text) => {
+    const line = element('p');
+    line.append(element('b', w('advice')), ` ${text}`);
+    return line;
+  };
+  if (good) page.append(element('p', ui('perfect', lang), { className: 'strong' }), advice(good));
+  if (wrong.length || asides.length || p.prices.unsure) page.append(element('h4', ui('mistakes', lang)));
+  const points = element('ul');
+  for (const m of wrong) {
+    const li = element('li');
+    const head = element('p');
+    head.append(element('b', `${m.name}, `), element('b', percent(m.gap), { className: 'wrong' }));
+    li.append(head, element('p', `${m.fact} ${m.effect}`), advice(m.advice));
+    points.append(li);
+  }
+  if (p.prices.unsure) points.append(element('li', w('unsure')));
+  for (const m of asides) {
+    const li = element('li');
+    li.append(element('p', '', {}), advice(m.advice));
+    li.firstChild.append(element('b', m.name));
+    points.append(li);
+  }
+  if (points.children.length) page.append(points);
+  if (reason) {
+    page.append(element('h4', w('understand')));
+    if (p.why) {
+      const line = element('p', `${w('youWrote')} `);
+      line.append(element('q', p.why, { dir: 'auto' }));
+      page.append(line);
+    }
+    page.append(element('p', `${reason.effect} ${reason.advice}`));
+  }
+  if (right.length) page.append(element('p', w('rightGestures', { list: right.join(', ') })));
+  if (p.last) page.append(element('p', w('progress', { before: percent(p.prices.total), after: percent(p.last.total) })));
+  const homework = homeworkOf(p, state.seed);
+  if (homework) {
+    page.append(element('h4', w('homework')), element('p', `${questionOf(homework, lang)} ${w('explainIt')}`));
+    if (homework.drawing) page.insertAdjacentHTML('beforeend', burette(homework.right));
+  }
+  page.append(element('h4', w('remark')), ...[1, 2, 3].map(() => element('div', '', { className: 'line' })));
+  return page;
+}
+$('print-slips').onclick = () => {
+  document.body.classList.add('slips');
+  print();
+};
+addEventListener('afterprint', () => document.body.classList.remove('slips'));
 
 async function refresh() {
   if (document.visibilityState !== 'visible') return;

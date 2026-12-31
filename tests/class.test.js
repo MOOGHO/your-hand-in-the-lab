@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { play } from '../shared/bot.js';
+import { homeworkOf, sheetOf } from '../shared/advice.js';
 import { LINKS, askedOf, classReport, flaskOf, pricesOf } from '../shared/class.js';
 import { factOf } from '../shared/class-words.js';
 import { checkLab } from '../shared/lab.js';
@@ -113,4 +114,23 @@ test('the report starts with the gesture that spoiled the most results, and says
   assert.deepEqual([report.measured, report.again.pupils, report.again.had, report.again.corrected], [6, 2, 2, 1]);
   assert.ok(report.again.before > report.again.after);
   assert.equal(classReport(lab, 'ABCDEF', []).pupils.length, 0);
+});
+
+test('the sheet of a student names each wrong gesture, gives advice, and has no hole in three languages', () => {
+  const plans = [{}, { extra_mL: 1 }, { missing_mL: 1 }, { wrongVolume_mL: -1 }, { extra_mL: 0.8, wrongVolume_mL: -1 }, { misread_mL: 1 }, { noIndicator: true, extra_mL: 2 }, { noGoggles: true, spill_mL: 3 }];
+  const results = plans.map((plan, i) => ({ ...robot(plan, { pupil: i + 1, of: flaskOf(lab, 'ABCDEF', i + 1, 1) }), side: 'same', why: 'x', idea: 'dilution' }));
+  const { pupils } = classReport(lab, 'ABCDEF', results);
+  for (const p of pupils) for (const lang of ['en', 'fr', 'ar']) {
+    const sheet = sheetOf(p, lang);
+    assert.deepEqual(sheet.wrong.map((x) => x.link), p.prices.wrong);
+    assert.equal(sheet.right.length + sheet.wrong.length, LINKS.length);
+    const texts = [...sheet.wrong.flatMap((x) => [x.name, x.fact, x.effect, x.advice]), ...sheet.asides.flatMap((x) => [x.name, x.advice]), sheet.reason.advice, sheet.good ?? 'good'];
+    for (const text of texts) assert.ok(text.length > 3 && !/[{}]|undefined|NaN|null/.test(text), `${p.pupil} ${lang}: ${text}`);
+  }
+  assert.ok(sheetOf(pupils[0], 'en').good && !sheetOf(pupils[1], 'en').good);
+  assert.deepEqual(sheetOf(pupils[7], 'en').asides.map((x) => x.code).sort(), ['NO_GOGGLES', 'SPILL']);
+  // The homework is about the heaviest mistake, with the volume of this student.
+  assert.deepEqual([1, 3, 5].map((i) => homeworkOf(pupils[i], 1).kind), ['tap', 'pipette', 'reading']);
+  assert.ok(Math.abs(homeworkOf(pupils[1], 1).facts.extra_mL - 1) < 0.1);
+  assert.equal(sheetOf({ ...pupils[0], prices: null }, 'en'), null);
 });
