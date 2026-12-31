@@ -1,7 +1,7 @@
 {
   "name": "your-hand-in-the-lab",
   "version": "0.1.0",
-  "description": "A titration done with the bare hand in front of a camera. The teacher sees how much each gesture distorted the result of each pupil.",
+  "description": "Cora: a chemistry bench on a screen. A phone or the two bare hands of the pupil do the titration, and the teacher sees how much each gesture distorted the result.",
   "type": "module",
   "private": true,
   "license": "MIT",

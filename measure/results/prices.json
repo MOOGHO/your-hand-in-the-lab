@@ -1,5 +1,5 @@
 {
- "date": "2026-12-30",
+ "date": "2026-12-31",
  "limit": "robot students, no camera",
  "summary": {
   "titrations": 468,
@@ -8,7 +8,7 @@
   "twoMistakesAtOnce": "108/108 (100 %, 95 % interval 97 % to 100 %)",
   "twoMistakesUnderARightResult": 101,
   "notMeasured": 0,
-  "reportOf40StudentsMs": 0.4
+  "reportOf40StudentsMs": 0.5
  },
  "missed": []
 }

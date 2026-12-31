@@ -17,7 +17,7 @@ write_files:
   - path: /etc/systemd/system/hand-lab.service
     content: |
       [Unit]
-      Description=Your Hand in the Lab
+      Description=Cora
       After=network-online.target
       Wants=network-online.target
       ConditionPathExists=/opt/hand-lab/server/index.js

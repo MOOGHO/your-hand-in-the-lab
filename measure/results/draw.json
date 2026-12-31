@@ -1,18 +1,18 @@
 {
- "date": "2026-12-30",
+ "date": "2026-12-31",
  "limit": "The slow PCs are imitated. A real PC of a school must still be tried.",
  "runs": [
   {
    "name": "this PC, graphics card, 1600 x 900",
    "size": "1600 x 900",
-   "fps": 234,
+   "fps": 195,
    "light": false,
    "card": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A720) Direct3D11 vs_5_0 ps_5_0, D3D11)"
   },
   {
    "name": "this PC, graphics card, processor slowed 6 times, 1600 x 900",
    "size": "1600 x 900",
-   "fps": 87,
+   "fps": 65,
    "light": false,
    "card": "ANGLE (Intel, Intel(R) UHD Graphics (0x0000A720) Direct3D11 vs_5_0 ps_5_0, D3D11)"
   },

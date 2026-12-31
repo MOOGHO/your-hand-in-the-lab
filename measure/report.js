@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const get = (name) => (existsSync(`measure/results/${name}.json`) ? JSON.parse(readFileSync(`measure/results/${name}.json`, 'utf8')) : null);
-const [ph, prices, camera, detector, link, whole, mouse, draw, rooms, reading, why, alone, cost, hands] = ['ph', 'prices', 'camera', 'detector', 'link', 'whole', 'mouse', 'draw', 'rooms', 'reading', 'why', 'ai-alone', 'cost', 'real-hands'].map(get);
+const [ph, prices, camera, detector, link, whole, mouse, draw, rooms, reading, why, alone, cost, hands, grip] = ['ph', 'prices', 'camera', 'detector', 'link', 'whole', 'mouse', 'draw', 'rooms', 'reading', 'why', 'ai-alone', 'cost', 'real-hands', 'grip'].map(get);
 const charged = (play) => (play.charged ? Object.entries(play.charged).map(([gesture, percent]) => `${gesture} ${percent > 0 ? '+' : ''}${percent} %`).join(', ') || 'nothing' : 'no price in a dilution');
 const out = [];
 const w = (...lines) => out.push(...lines);
@@ -15,11 +15,14 @@ w('## The price of each gesture', '', `Robot students play ${prices.summary.titr
 table(['', 'Right'], [['All the titrations', prices.summary.rightGestures], ['Careful pupils, or volume written honestly: nobody accused', prices.summary.carefulStudentsNotAccused], ['Two mistakes at once: both charged, nothing else', prices.summary.twoMistakesAtOnce]]);
 w(`In ${prices.summary.twoMistakesUnderARightResult} of them, two mistakes cancel each other: the final concentration is right within 2 %, and a report that looks at the result alone would see nothing. The report of 40 pupils takes ${prices.summary.reportOf40StudentsMs} ms.`, `Limit: ${prices.limit}. The robot was written by the authors of the rules.`);
 
-w('', '## Whole titrations by camera', '', `A 3D hand is filmed, MediaPipe finds it in the image, and the real page plays with it until the report.`);
-table(['Lab', 'Device', 'Mistakes made on purpose', 'Images per second', 'Charged by the page', 'Closed or open hand read wrong', 'Seconds'], camera.plays.map((p) => [p.lab, `${p.mobile ? 'phone screen' : 'PC'}${p.late ? `, each image ${p.late} ms later` : ''}`, Object.keys(p.plan).join(', ') || 'none', p.imagesPerSecond ?? 'not counted', ...(p.failed ? ['the robot could not finish', '', ''] : [charged(p), `${p.wrongGripPercent} % of the time`, p.seconds])]));
-w('Two films play at the same time on one PC. The last two imitate a slower device: around 7 images per second, the camera is not reliable enough. The page then warns the pupil, waits longer before it believes that the hand is lost, and widens what it calls "not measured". Under 10 images per second, another device, or a phone used as the hand, is better.', '');
+w('', '## Whole titrations by camera', '', `A 3D hand, or a pair, is filmed, MediaPipe finds it in the image, and the real page plays with it until the report. When the page loses a hand, the robot does what a pupil does: it stops, and shows this hand again in the middle of its side.`);
+table(['Lab', 'Device', 'Hands', 'Mistakes made on purpose', 'Images per second', 'Hand lost', 'Charged by the page', 'Closed or open hand read wrong', 'Seconds'], camera.plays.map((p) => [p.lab, `${p.mobile ? 'phone screen' : 'PC'}${p.late ? `, each image ${p.late} ms later` : ''}`, p.hands ?? 1, Object.keys(p.plan).join(', ') || 'none', p.imagesPerSecond ?? 'not counted', ...(p.failed ? ['', 'the robot could not finish', '', ''] : [`${p.handLostSeconds} s`, charged(p), `${p.wrongGripPercent} % of the time`, p.seconds])]));
+w('The films with one hand play two at a time on one PC, and the films with two hands play alone. The lines "ms later" imitate a slower device: every titration ends, but the volumes are less precise. Under 10 images per second, the page warns the pupil, waits longer before it believes that a hand is lost, and widens what it calls "not measured". We also filmed two pairs of hands at the same time: each page then got 4 images per second, and both titrations failed, one without indicator and one with an empty flask. Such a device needs one hand, or a phone used as the hand.', '');
 w(`Limit: ${camera.limit}. A real phone, a real hand, a dark room and a class must still be tried.`);
 
+w('', '### Does the hand close when the pupil closes it?', '', `The first version compared the gap between the fingers with the open and the closed hand of the pupil. It worked with a frank fist, and it missed the soft grips of a real hand. A small trained model now looks at the bend of the 20 joints. It learned on ${grip.lessonImages} filmed images, and it is tested on other films: ${grip.hands} other ways to hold, ${grip.objects} objects to take, carry, turn and put down.`);
+table(['', 'First version', 'Now'], [['Objects not taken', grip.before.missed, grip.after.missed], ['Objects dropped on the way', grip.before.dropped, grip.after.dropped], ['Objects taken with an open hand', grip.before.falseGrips, grip.after.falseGrips]]);
+w(`Image by image, ${(100 * grip.rightImageByImage).toFixed(0)} % are right. Limit: ${grip.limit}.`, '');
 
 w('## Chemistry engine', '', `pH against an independent calculation (${ph.cases} mixtures, bisection written in Python by someone who had not read the engine): largest gap ${ph.largestGap}.`, `One pH takes ${alone.summary.engineMicroseconds} microseconds.`);
 

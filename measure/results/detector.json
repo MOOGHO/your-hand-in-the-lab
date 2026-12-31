@@ -1,5 +1,5 @@
 {
- "date": "2026-12-30",
+ "date": "2026-12-31",
  "summary": {
   "mistakesMadeOnPurpose": 583,
   "found": "583/583 (100 %, 95 % interval 99 % to 100 %)",
@@ -18,9 +18,9 @@
   },
   "strongTrembling": {
    "tremor 2": "15/15 without mistake {}",
-   "tremor 3": "15/15 without mistake {}",
-   "tremor 4": "11/15 without mistake {\"FAST_NEAR_END\":2,\"TOO_MUCH_INDICATOR\":2}",
-   "tremor 6": "5/15 without mistake {\"FAST_NEAR_END\":4,\"WRONG_VOLUME\":6,\"TOO_MUCH_INDICATOR\":3,\"SPILL\":5,\"OVER_LINE\":1}"
+   "tremor 3": "14/15 without mistake {\"TOO_MUCH_INDICATOR\":1}",
+   "tremor 4": "10/15 without mistake {\"FAST_NEAR_END\":2,\"TOO_MUCH_INDICATOR\":3}",
+   "tremor 6": "5/15 without mistake {\"FAST_NEAR_END\":5,\"WRONG_VOLUME\":6,\"TOO_MUCH_INDICATOR\":5,\"SPILL\":5,\"WRONG_INDICATOR\":1,\"OVER_LINE\":1}"
   },
   "playsWithASecondMistake": "22/583"
  },

@@ -1,19 +1,19 @@
 {
- "date": "2026-12-30",
+ "date": "2026-12-31",
  "limit": "robot student with imitated sensors, four pairs of pages at the same time on one PC",
  "plays": [
   {
    "lab": "titration-hcl",
    "plan": {},
    "mistakes": [],
-   "seconds": 76,
-   "gapPercent": 0.4,
+   "seconds": 75,
+   "gapPercent": 0.6,
    "charged": {},
    "unsure": false,
    "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 12.6,
-    "p95": 26.7
+    "p50": 14.6,
+    "p95": 48.4
    },
    "path": "direct",
    "errors": []
@@ -24,8 +24,8 @@
    "mistakes": [],
    "seconds": 61,
    "roundTripMs": {
-    "p50": 13,
-    "p95": 34.8
+    "p50": 15.7,
+    "p95": 61.2
    },
    "path": "direct",
    "errors": []
@@ -41,13 +41,13 @@
    "seconds": 76,
    "gapPercent": 5.8,
    "charged": {
-    "reading": 5.5
+    "reading": 5.4
    },
    "unsure": false,
    "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 12.2,
-    "p95": 31.3
+    "p50": 15.2,
+    "p95": 48.5
    },
    "path": "direct",
    "errors": []
@@ -64,17 +64,17 @@
     "WRONG_VOLUME",
     "OVERSHOOT"
    ],
-   "seconds": 73,
-   "gapPercent": 2.9,
+   "seconds": 72,
+   "gapPercent": 2.5,
    "charged": {
-    "tap": 7.9,
-    "pipette": -4.7
+    "tap": 7.8,
+    "pipette": -4.9
    },
    "unsure": false,
    "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 12.5,
-    "p95": 21.8
+    "p50": 14.3,
+    "p95": 40.9
    },
    "path": "direct",
    "errors": []

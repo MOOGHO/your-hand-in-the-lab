@@ -12,23 +12,39 @@ Robot students play 468 titrations: 3 titrations, 12 pupils with their own flask
 | Careful pupils, or volume written honestly: nobody accused | 72/72 (100 %, 95 % interval 95 % to 100 %) |
 | Two mistakes at once: both charged, nothing else | 108/108 (100 %, 95 % interval 97 % to 100 %) |
 
-In 101 of them, two mistakes cancel each other: the final concentration is right within 2 %, and a report that looks at the result alone would see nothing. The report of 40 pupils takes 0.4 ms.
+In 101 of them, two mistakes cancel each other: the final concentration is right within 2 %, and a report that looks at the result alone would see nothing. The report of 40 pupils takes 0.5 ms.
 Limit: robot students, no camera. The robot was written by the authors of the rules.
 
 ## Whole titrations by camera
 
-A 3D hand is filmed, MediaPipe finds it in the image, and the real page plays with it until the report.
+A 3D hand, or a pair, is filmed, MediaPipe finds it in the image, and the real page plays with it until the report. When the page loses a hand, the robot does what a pupil does: it stops, and shows this hand again in the middle of its side.
 
-| Lab | Device | Mistakes made on purpose | Images per second | Charged by the page | Closed or open hand read wrong | Seconds |
-| --- | --- | --- | --- | --- | --- | --- |
-| titration-hcl | PC | none | 11.2 | nothing | 4.7 % of the time | 104 |
-| titration-ammonia | phone screen | wrongVolume_mL, extra_mL | 11.1 | tap +7 %, pipette -4.7 % | 8.8 % of the time | 103 |
-| titration-vinegar | phone screen, each image 60 ms later | none | not counted | the robot could not finish |  |  |
-| titration-hcl | phone screen, each image 60 ms later | wrongVolume_mL, extra_mL | 7 | tap +7.8 %, pipette -3.8 % | 5.2 % of the time | 96 |
+| Lab | Device | Hands | Mistakes made on purpose | Images per second | Hand lost | Charged by the page | Closed or open hand read wrong | Seconds |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| titration-hcl | PC | 2 | none | 11.5 | 0 s | nothing | 3.5 % of the time | 88 |
+| titration-ammonia | PC | 2 | wrongVolume_mL, extra_mL | 13.5 | 0 s | tap +7.3 %, pipette -5.9 % | 3.4 % of the time | 82 |
+| titration-hcl | PC, each image 60 ms later | 2 | none | 6.2 | 0.7 s | nothing | 4.7 % of the time | 92 |
+| titration-hcl | PC | 1 | none | 8.1 | 0 s | nothing | 4.5 % of the time | 99 |
+| titration-ammonia | phone screen | 1 | wrongVolume_mL, extra_mL | 8.3 | 0.5 s | tap +6.9 %, pipette -4.7 % | 5.5 % of the time | 103 |
+| titration-vinegar | phone screen, each image 60 ms later | 1 | none | 6.3 | 0.2 s | pipette +2.3 % | 6.3 % of the time | 101 |
+| titration-hcl | phone screen, each image 60 ms later | 1 | wrongVolume_mL, extra_mL | 6 | 0 s | tap +7.8 %, pipette -3.6 % | 6.8 % of the time | 87 |
 
-Two films play at the same time on one PC. The last two imitate a slower device: around 7 images per second, the camera is not reliable enough. The page then warns the pupil, waits longer before it believes that the hand is lost, and widens what it calls "not measured". Under 10 images per second, another device, or a phone used as the hand, is better.
+The films with one hand play two at a time on one PC, and the films with two hands play alone. The lines "ms later" imitate a slower device: every titration ends, but the volumes are less precise. Under 10 images per second, the page warns the pupil, waits longer before it believes that a hand is lost, and widens what it calls "not measured". We also filmed two pairs of hands at the same time: each page then got 4 images per second, and both titrations failed, one without indicator and one with an empty flask. Such a device needs one hand, or a phone used as the hand.
 
 Limit: a filmed 3D hand on a plain background, driven by the robot student: no real hand, no real phone. A real phone, a real hand, a dark room and a class must still be tried.
+
+### Does the hand close when the pupil closes it?
+
+The first version compared the gap between the fingers with the open and the closed hand of the pupil. It worked with a frank fist, and it missed the soft grips of a real hand. A small trained model now looks at the bend of the 20 joints. It learned on 4374 filmed images, and it is tested on other films: 12 other ways to hold, 96 objects to take, carry, turn and put down.
+
+|  | First version | Now |
+| --- | --- | --- |
+| Objects not taken | 27 | 2 |
+| Objects dropped on the way | 18 | 4 |
+| Objects taken with an open hand | 6 | 2 |
+
+Image by image, 98 % are right. Limit: one 3D hand, filmed with four colours of skin and many arms and grips: no real hand has been filmed yet.
+
 ## Chemistry engine
 
 pH against an independent calculation (37 mixtures, bisection written in Python by someone who had not read the engine): largest gap 5.0e-7.
@@ -67,9 +83,9 @@ Careful robots, with more and more trembling (1.0 is about 0.6 cm and 1.5 degree
 | tremor 0.9, reaction 0.38 s | 5/5 without mistake |
 | tremor 1.0, reaction 0.40 s | 5/5 without mistake |
 | tremor 2 | 15/15 without mistake |
-| tremor 3 | 15/15 without mistake |
-| tremor 4 | 11/15 without mistake (FAST_NEAR_END 2, TOO_MUCH_INDICATOR 2) |
-| tremor 6 | 5/15 without mistake (FAST_NEAR_END 4, WRONG_VOLUME 6, TOO_MUCH_INDICATOR 3, SPILL 5, OVER_LINE 1) |
+| tremor 3 | 14/15 without mistake (TOO_MUCH_INDICATOR 1) |
+| tremor 4 | 10/15 without mistake (FAST_NEAR_END 2, TOO_MUCH_INDICATOR 3) |
+| tremor 6 | 5/15 without mistake (FAST_NEAR_END 5, WRONG_VOLUME 6, TOO_MUCH_INDICATOR 5, SPILL 5, WRONG_INDICATOR 1, OVER_LINE 1) |
 
 Limit: the robots were written by the authors of the rules. This proves that the application is coherent, not that it understands real pupils.
 
@@ -80,8 +96,8 @@ The robot decides where to go, and the movements of the forearm of a real person
 | Movements added | Labs without mistake | People with five good labs, standing | Eating soup |
 | --- | --- | --- | --- |
 | faster than 2 per second | 1002/1005 (99.7 %) | 48 of 50 | 50 of 50 |
-| faster than 1 per second | 975/1005 (97.0 %) | 42 of 50 | 42 of 50 |
-| faster than 0.5 per second | 845/1005 (84.1 %) | 32 of 50 | 23 of 50 |
+| faster than 1 per second | 973/1005 (96.8 %) | 43 of 50 | 43 of 50 |
+| faster than 0.5 per second | 832/1005 (82.8 %) | 25 of 50 | 18 of 50 |
 
 The first version showed a real defect, which our imitated trembling had missed: a pipette already in the beaker crossed the wall of the glass when the hand slid by 6 cm. A pipette now leaves a glass by the top.
 The last line also adds slow movements that were wanted, for example the spoon that goes to the mouth. A pupil who sees the hand drift brings it back: only a real class can measure that.
@@ -110,19 +126,19 @@ Limit: robot student with imitated sensors, four pairs of pages at the same time
 
 | Lab | Mistakes made on purpose | Mistakes in the report | Charged by the page | Seconds | Path |
 | --- | --- | --- | --- | --- | --- |
-| titration-hcl | none | none | nothing | 76 | direct |
+| titration-hcl | none | none | nothing | 75 | direct |
 | dilution-copper | none | none | no price in a dilution | 61 | direct |
-| titration-ammonia | misread_mL | MISREAD_SCALE | reading +5.5 % | 76 | direct |
-| titration-vinegar | extra_mL, wrongVolume_mL, noGoggles | NO_GOGGLES, WRONG_VOLUME, OVERSHOOT | tap +7.9 %, pipette -4.7 % | 73 | direct |
+| titration-ammonia | misread_mL | MISREAD_SCALE | reading +5.4 % | 76 | direct |
+| titration-vinegar | extra_mL, wrongVolume_mL, noGoggles | NO_GOGGLES, WRONG_VOLUME, OVERSHOOT | tap +7.8 %, pipette -4.9 % | 72 | direct |
 
-Without a phone, with real mouse events: goggles, bottle, 30.7 mL poured with the wheel, 0 mL spilled.
+Without a phone, with real mouse events: goggles, bottle, 30.8 mL poured with the wheel, 0 mL spilled.
 
 ## Drawing
 
 | Machine | Images per second | Lighter drawing chosen by the page |
 | --- | --- | --- |
-| this PC, graphics card, 1600 x 900 | 234 | no |
-| this PC, graphics card, processor slowed 6 times, 1600 x 900 | 87 | no |
+| this PC, graphics card, 1600 x 900 | 195 | no |
+| this PC, graphics card, processor slowed 6 times, 1600 x 900 | 65 | no |
 | no graphics card at all (SwiftShader), 1280 x 720 | 26 | yes |
 
 The slow PCs are imitated. A real PC of a school must still be tried.

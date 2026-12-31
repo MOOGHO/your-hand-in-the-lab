@@ -108,6 +108,8 @@ async function teacher() {
   await sleep(500);
   await part(page, '#headline', '#whys', 'teacher-page');
   await part(page, '#sheet', '#answers', 'teacher-exercises');
+  await page.run(`[...document.querySelectorAll('#numbers button')].find((b) => b.textContent === '8').click()`);
+  await part(page, '#pages', '#pages', 'pupil-sheet');
   await part(page, '#students', '#students', 'teacher-pupils');
   console.log('teacher', page.errors);
 }
@@ -118,7 +120,7 @@ async function architecture() {
   const link = (d, x, y, lines) => `<path d="${d}" fill="none" stroke="#1f2a30" stroke-width="2.5" marker-end="url(#end)" marker-start="url(#end)"/>${lines.map((l, i) => `<text x="${x}" y="${y + i * 24}" font-size="19" fill="#33424b">${l}</text>`).join('')}`;
   await figure('architecture', 1400, 740, `<svg viewBox="0 0 1400 740" width="1400" height="740" font-family="Segoe UI, Arial" fill="#191919"><defs><marker id="end" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f2a30"/></marker></defs>
     ${zone(10, 640, 'School', '#f2f4f5')}${zone(860, 530, 'Huawei Cloud', '#fbeeee')}
-    ${box(40, 75, 580, 262, 'Device of the pupil: phone or classroom PC', ['The camera image stays on this device.', 'MediaPipe finds the hand, 21 points per image.', 'The bench computes volumes, pH and colours.', 'The page finds the price of each gesture.', '', 'The pupil answers: how much, which way, why?'])}
+    ${box(40, 75, 580, 262, 'Device of the pupil: phone or classroom PC', ['The camera image stays on this device.', 'MediaPipe finds the hands, 21 points for each.', 'The bench computes volumes, pH and colours.', 'The page finds the price of each gesture.', '', 'The pupil answers: how much, which way, why?'])}
     ${box(40, 420, 580, 122, 'Page of the teacher', ['Opens the class, by hand or with a photo of the sheet.', 'Shows gestures, notions, reasons, and the exercises.'])}
     ${box(40, 595, 580, 112, 'No camera on the screen?', ['A phone becomes the hand, directly by WebRTC,', 'or through the server.'], '8 6')}
     ${box(890, 75, 470, 232, 'ECS: one Node.js server', ['HTTPS address of the pages', 'Classes, numbers and results', 'Checks every value that it receives', 'Checks every answer of the AI', 'Deletes the results after 90 days'])}

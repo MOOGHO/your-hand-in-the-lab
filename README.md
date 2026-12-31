@@ -1,8 +1,8 @@
-# Your Hand in the Lab
+# Cora
 
-A pupil does a titration with their bare hand, in front of the camera of a phone or a PC. **The teacher then sees how much each gesture has distorted the result of each pupil, even when two mistakes hide each other.**
+Cora is a chemistry bench on a screen, and the pupil works on it with their own hand. In class, a phone becomes the hand. At home, the camera of a PC or a phone follows the two bare hands. The pupil chooses. **The teacher then sees how much each gesture has distorted the result of each pupil, even when two mistakes hide each other.**
 
-![A pupil page during a titration: the hand found by the camera holds a glass on the bench](docs/images/camera-pc.png)
+![A pupil page during a titration: the two hands found by the camera, and one of them holds a glass](docs/images/camera-pc.png)
 
 ## Why
 
@@ -21,7 +21,7 @@ npm ci
 npm start
 ```
 
-**Alone.** Open `http://localhost:8080/screen/`, choose to practise alone, then use your hand in front of the camera, or the mouse: move to aim, click to hold or let go, wheel to pour.
+**Alone.** Open `http://localhost:8080/screen/`, choose a lab, then scan the code with a phone, use the camera, or the mouse: move to aim, click to hold or let go, wheel to pour. The button "Show me first" lets a robot do the titration before you.
 
 **With a class.** Open `http://localhost:8080/teacher/`. The PIN is shown in the window where the server started. Choose a titration, open the class, and give the code. Each pupil opens `/screen/`, types the code and a number, and receives their own flask: copying the neighbour does not help.
 
@@ -32,12 +32,15 @@ Without a key, the reading of the example sheets comes from recorded answers, th
 ## One line, from the hand to the next exercise
 
 1. **The teacher opens a class**, by hand or with a photo of the paper sheet.
-2. **The pupil does the titration** with the hand. The screen never gives the volume: the pupil reads the burette.
+2. **The pupil does the titration** with the phone or with their two hands. The screen never gives the volume: the pupil reads the burette.
 3. **Three numbers are asked**: volume taken, volume read, concentration found. Then the page states one mistake as a fact ("0.8 mL too much") and asks: does it make the result too high, too low, or the same? Why?
 4. **The teacher sees one page**: the gesture that most pupils got wrong, the least understood notion, one line per pupil, and an exercise sheet made from the mistakes of this class, ready to print.
-5. **A second titration**, with another flask, shows who has progressed.
+5. **Each pupil receives a sheet** to print too: what went wrong, what it changed, one piece of advice for each gesture, and one exercise about their heaviest mistake. These sentences are written in advance and chosen by the measures. The AI writes none of them.
+6. **A second titration**, with another flask, shows who has progressed.
 
 ![The page of the teacher, with an imitated class of 18 pupils](docs/images/teacher-page.png)
+
+![The sheet given back to one pupil: two mistakes, their price, the advice and one exercise](docs/images/pupil-sheet.png)
 
 When a gesture is too close to the precision of the camera, the page writes "not measured" and accuses nobody.
 
@@ -46,6 +49,7 @@ When a gesture is too close to the precision of the camera, the page writes "not
 | Work | Who does it |
 | --- | --- |
 | See the hand in the image of the camera | AI: [MediaPipe Hands](https://github.com/google-ai-edge/mediapipe), made by Google, on the device of the pupil. The image never leaves it. |
+| Know a closed hand from an open one | AI: a small model that we trained on films of an imitated hand, in `shared/grip-model.js`. |
 | Read the paper sheet of the teacher | AI: a vision model on Huawei Cloud MaaS, or another one. The teacher checks the values. |
 | Sort the free "why?" of the pupils by idea, in three languages | The same AI. The code first removes the ideas that the answer excludes. |
 | Volumes, pH, colours, prices, exercises | Our code. The same gestures always give the same numbers. |
@@ -63,9 +67,9 @@ We tried the AI as the chemistry engine too: a local model was right for the pH 
 | Folder | Content |
 | --- | --- |
 | `shared/` | The bench, the chemistry, the prices, the exercises, the robot student. No dependency. |
-| `web/screen/` | The page of the pupil: camera, bench, questions, report |
-| `web/teacher/` | The page of the teacher |
-| `web/hand/`, `web/link.js` | For a screen without camera: a phone becomes the hand |
+| `web/screen/` | The page of the pupil: bench, camera, questions, report |
+| `web/hand/`, `web/link.js` | The phone that becomes the hand |
+| `web/teacher/` | The page of the teacher, and the sheets to print |
 | `server/` | Classes, AI client, SQLite, and as an option MySQL |
 | `measure/` | Every number we give, with the script that makes it. Summary in [RESULTS.md](measure/RESULTS.md) |
 | `infra/`, `.codeartsdoer/skills/` | Huawei Cloud server, and the skill that lets CodeArts Agent deploy it |
@@ -76,8 +80,9 @@ We tried the AI as the chemistry engine too: a local model was right for the pH 
 ```sh
 npm test                       # a few seconds
 node measure/prices.js         # is each gesture charged with its own error, and nothing else?
-node measure/camera.js         # whole titrations with a filmed 3D hand (Chrome or Edge)
-node measure/whole.js          # whole labs with a phone as the hand
+node measure/whole.js          # whole labs with a phone as the hand (Chrome or Edge)
+node measure/camera.js         # whole titrations with one or two filmed 3D hands
+node measure/grip.js           # trains the model of the closed hand, then tests it
 node measure/detector.js       # robot students and their mistakes
 node measure/ph.js             # the engine against an independent table
 npm run report                 # writes measure/RESULTS.md
@@ -95,6 +100,7 @@ Our own data is made by the programs of `measure/`, with fixed seeds and known a
 | 120 sentences of pupils that we wrote in French, English and Arabic: 60 to correct the method, 60 written afterwards | the sorting of the reasons |
 | 20 photos of lab sheets, tilted, blurred and shaded: 9 titrations to read, 11 other sheets to refuse | the reading of sheets |
 | 37 mixtures with a pH calculated by a second program | the chemistry engine |
+| 4374 images of an imitated hand, with four colours of skin and many ways to hold | the closed hand: these images train the model, other films test it |
 | 201 minutes of forearm movements of 51 real people, from [WISDM](https://doi.org/10.24432/C5HK59) (Weiss, 2019, CC BY 4.0) | the phone used as a hand |
 
 ## Choose the AI
@@ -112,8 +118,8 @@ The application itself runs on Huawei Cloud with an individual account. To put t
 
 ## What is not proved yet
 
-- No real pupil has used it. The hand of our measures is a filmed 3D model on a plain background, moved by a robot.
-- Under 10 images per second, the camera is not reliable enough. The page warns the pupil, but one of our two titrations with a slowed camera did not reach the end. Another device, or a phone used as the hand, is better.
+- No real pupil has used it. The hands of our measures are filmed 3D models on a plain background, moved by a robot, and the model of the closed hand learned from them only.
+- The camera needs a device that is fast enough. With one or two hands, our seven filmed titrations reach the end, even at 6 images per second, but the volumes are then less precise: one careful robot was charged 2.3 % for its pipette. The page warns the pupil. At 4 images per second, two hands fail: a phone used as the hand is better.
 - The description of the MediaPipe model excludes hands with jewellery or henna, and gives its highest error for North Africa. A first test with real people comes before any class.
 - The sentences of pupils were written by us. Real ones are the first thing to collect.
 - The AI results come from a small local model, not from DeepSeek on MaaS.

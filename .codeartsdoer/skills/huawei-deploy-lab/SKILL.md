@@ -1,6 +1,6 @@
 ---
 name: huawei-deploy-lab
-description: Deploy, check, update or remove the "Your Hand in the Lab" server on Huawei Cloud. Use when the user asks to put the lab online, to deploy on ECS, to add RDS for MySQL, to estimate its monthly cost, to change its MaaS key, or to destroy the server.
+description: Deploy, check, update or remove the Cora server on Huawei Cloud. Use when the user asks to put the lab online, to deploy on ECS, to add RDS for MySQL, to estimate its monthly cost, to change its MaaS key, or to destroy the server.
 ---
 
 # Deploy the lab on Huawei Cloud
