@@ -4,6 +4,13 @@ Cora is a chemistry bench on a screen, and the pupil works on it with their own 
 
 ![A pupil page during a titration: the two hands found by the camera, and one of them holds a glass](docs/images/camera-pc.png)
 
+## Versions
+
+| Version | Date | What it does |
+| --- | --- | --- |
+| [Version 2](https://github.com/MOOGHO/your-hand-in-the-lab/releases/tag/v2.0.0), this one | 31 December 2026 | Two hands with the camera, a surer grip, a reaction seen at each drop, a robot that shows the titration first, one sheet of advice per pupil |
+| [Version 1](https://github.com/MOOGHO/your-hand-in-the-lab/releases/tag/v1.0.0) | 30 December 2026 | One hand, with a phone or the camera. The price of each gesture, the page of the teacher, the exercises made from the mistakes of the class |
+
 ## Why
 
 A written report shows one number. A pupil who took 1 mL too little and poured 0.8 mL too much finds almost the right concentration, and gets a good mark with two wrong gestures. With 40 pupils, nobody can watch every hand.
