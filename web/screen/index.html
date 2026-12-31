@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Your Hand in the Lab</title>
+<title>Cora</title>
 <link rel="icon" href="/icon.svg">
 <link rel="stylesheet" href="screen.css">
 </head>
@@ -47,7 +47,7 @@
       <ul id="mistakes"></ul>
       <p id="sent" role="status"></p>
     </div>
-    <footer><button id="finish" class="main" data-t="finish"></button><button id="again" class="main" data-w="secondTime" hidden></button><button id="next-student" data-w="nextStudent" hidden></button><button id="pause" data-t="pause"></button><button id="restart" data-t="restart"></button><button data-back data-t="back"></button></footer>
+    <footer><button id="finish" class="main" data-t="finish"></button><button id="again" class="main" data-w="secondTime" hidden></button><button id="next-student" data-w="nextStudent" hidden></button><button id="show-me" data-t="showMe"></button><button id="pause" data-t="pause"></button><button id="restart" data-t="restart"></button><button data-back data-t="back"></button></footer>
     <p id="model" data-t="model"></p>
   </section>
 </div>
@@ -56,11 +56,11 @@
   <div id="labels"></div>
   <canvas id="lens" width="380" height="380" hidden></canvas>
   <aside id="join">
-    <button id="use-camera" class="main" data-t="useCamera"></button>
-    <p id="camera-note" data-t="cameraHelp"></p>
     <div id="qr"></div>
     <p data-t="join"></p>
     <button id="other" data-t="otherAddress"></button>
+    <button id="use-camera" data-t="useCamera"></button>
+    <p id="camera-note" data-t="cameraHelp"></p>
     <p><a id="simulator" target="_blank" rel="opener" data-t="simulator"></a></p>
   </aside>
   <figure id="eye" hidden>

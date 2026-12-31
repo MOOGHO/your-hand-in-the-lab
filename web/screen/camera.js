@@ -1,12 +1,12 @@
-// The camera of this device, and the hand that it sees.
+// The camera of this device, and the hands that it sees.
 
-import { CameraHand } from '/shared/camera-hand.js';
+import { CameraHands } from '/shared/camera-hand.js';
 
 const BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [5, 9, 10, 11, 12], [9, 13, 14, 15, 16], [13, 17, 18, 19, 20], [0, 17]];
 
 export class Camera extends EventTarget {
-  // "pose" and "at" are read by the bench like those of a phone.
-  hand = { seat: 5, id: 'camera', pose: null, at: 0 };
+  // The right hand, or the only one, then the left hand. "pose" and "at" are read by the bench like those of a phone, whose seats go from 1 to 4.
+  hands = [{ seat: 5, id: 'camera', pose: null, at: 0 }, { seat: 6, id: 'camera-left', pose: null, at: 0, mirrored: true }];
   times = [];
   // Images per second, and how long the hand of the screen can be late, in seconds.
   rate = null;
@@ -47,14 +47,19 @@ export class Camera extends EventTarget {
     for (const track of this.stream?.getTracks() ?? []) track.stop();
     this.video.srcObject = null;
     this.stream = null;
-    this.hand.pose = null;
+    this.#forget();
     this.#came = [];
   }
 
   setAgain() {
-    this.model = new CameraHand();
-    this.hand.pose = null;
+    this.model = new CameraHands();
+    this.#forget();
+    this.worker.postMessage(2);
     this.emit('step');
+  }
+
+  #forget() {
+    for (const hand of this.hands) hand.pose = null;
   }
 
   emit(type) {
@@ -75,11 +80,10 @@ export class Camera extends EventTarget {
     else requestAnimationFrame(look);
   }
 
-  #answer({ points, ms, error }) {
+  #answer({ found = [], ms, error }) {
     if (error) console.warn('camera:', error);
-    const { model, hand } = this;
-    const { step } = model;
-    this.seen = Boolean(points);
+    const { model } = this;
+    const before = `${model.step} ${model.hands.length}`;
     this.#came = [...this.#came, performance.now()].slice(-20);
     if (this.#came.length === 20) {
       this.rate = 19000 / (this.#came[19] - this.#came[0]);
@@ -87,26 +91,31 @@ export class Camera extends EventTarget {
     }
     this.times.push(ms);
     if (this.times.length > 200) this.times.shift();
-    const state = model.see(points ?? null, this.aspect, performance.now());
-    if (state) Object.assign(hand, { pose: state, at: performance.now() });
-    if (model.step !== step) this.emit('step');
-    this.#draw(points);
+    model.see(found, this.aspect, performance.now()).forEach((pose, i) => pose && Object.assign(this.hands[i], { pose, at: performance.now() }));
+    if (`${model.step} ${model.hands.length}` !== before) {
+      // Looking for a second hand that will not come takes time on each image.
+      if (model.step === 'ready') this.worker.postMessage(model.hands.length);
+      this.emit('step');
+    }
+    this.#draw();
     this.#next();
   }
 
   // What the machine sees: the bones only, like in a mirror.
-  #draw(points) {
+  #draw() {
     const { canvas, g } = this;
     const w = (canvas.width = 320);
     const h = (canvas.height = Math.round(320 / this.aspect));
-    if (!points) return;
-    g.strokeStyle = this.model.state.grab ? '#ffd21f' : '#fff';
     g.lineWidth = 7;
     g.lineJoin = g.lineCap = 'round';
-    for (const bone of BONES) {
-      g.beginPath();
-      for (const i of bone) g.lineTo((1 - points[i][0]) * w, points[i][1] * h);
-      g.stroke();
+    for (const { points, state } of this.model.hands) {
+      if (!points) continue;
+      g.strokeStyle = state.grab ? '#ffd21f' : '#fff';
+      for (const bone of BONES) {
+        g.beginPath();
+        for (const i of bone) g.lineTo((1 - points[i][0]) * w, points[i][1] * h);
+        g.stroke();
+      }
     }
   }
 }

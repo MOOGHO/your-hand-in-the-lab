@@ -59,15 +59,14 @@ table { border-collapse: collapse; }
 #join p { margin: .6rem 0 .3rem; }
 #join button { width: 100%; font-size: .85rem; margin-top: .3rem; }
 #join a { color: inherit; }
-.lobby #join { display: grid; grid-template-columns: 15vw 1fr; grid-template-rows: auto auto auto auto auto 1fr; gap: 0 1.1rem; width: 32vw; align-items: start; }
+.lobby #join { display: grid; grid-template-columns: 15vw 1fr; grid-template-rows: auto 1fr auto auto auto; gap: 0 1.1rem; width: 32vw; align-items: start; }
 .lobby #join :is(#use-camera, #camera-note) { grid-column: 1 / -1; }
-.lobby #join #use-camera { font-size: 1.72rem; margin: 0; }
-.lobby #camera-note { margin: .6rem 0 1.2rem; }
-.lobby #qr { grid-row: 3 / 7; }
+.lobby #join #use-camera { font-size: 1.15rem; margin: 1.1rem 0 0; }
+.lobby #qr { grid-row: 1 / 3; }
+.lobby #join p:last-child { grid-column: 1 / -1; }
 .lobby #join p[data-t="join"] { font-size: 1.3rem; line-height: 1.2; margin: 0 0 .6rem; }
 #join.small { width: 104px; padding: .5rem; }
 #join.small > :not(#use-camera, #qr) { display: none; }
-#join.small #qr { margin-top: .5rem; }
 #eye { position: absolute; margin: 0; inset: 0; margin: auto; width: min(34rem, 80%); height: fit-content; background: #fff; padding: .9rem; box-shadow: 0 2px 8px rgb(20 50 59 / .3); display: grid; }
 #eye :is(video, canvas) { grid-area: 1 / 1; width: 100%; background: #16323b; }
 #eye video { transform: scaleX(-1); }
@@ -96,7 +95,8 @@ label span { display: block; margin-bottom: .25rem; }
 #prices td:nth-child(2) { font-weight: 700; font-size: 1.35rem; line-height: 1.1; color: var(--red); white-space: nowrap; }
 #sent { font-size: .9rem; color: #47616a; }
 :is(#ask, #why) { display: grid; gap: .8rem; margin-top: 1.2rem; font-size: 1.25rem; }
-#message { position: absolute; inset-inline: 0; bottom: 0; margin: 0; background: var(--ink); color: #fff; font-size: 1.55rem; line-height: 1.25; padding: .7em 1.2em; text-align: center; }
+/* Between the image of the camera and the burette: under the bench, it would cover the names of the objects. */
+#message { position: absolute; left: 21%; width: 43%; top: 1.2rem; margin: 0; background: var(--ink); color: #fff; font-size: 1.25rem; line-height: 1.25; padding: .6em 1em; text-align: center; }
 #link { position: absolute; right: .8rem; bottom: .3rem; margin: 0; font-size: .75rem; color: #3b555e; }
 #message:not([hidden]) + #link { display: none; }
 
@@ -133,7 +133,8 @@ label span { display: block; margin-bottom: .25rem; }
   #eye figcaption { font-size: 1.1rem; padding-top: .35rem; }
   #eye.small { inset: 3.6rem auto auto .5rem; margin: 0; width: 104px; padding: .25rem; }
   #eye.small figcaption { display: none; }
-  #message { font-size: 1rem; padding: .5em 1em; }
+  #message { inset: auto 0 0; width: auto; font-size: 1rem; padding: .5em 1em; }
+  #eye.small ~ #message { inset: 3.6rem auto auto 15%; width: 44%; }
 }
 @media (max-width: 600px) and (orientation: portrait) {
   body:not(.lobby, .report) #sideways { display: block; position: absolute; inset: 40% 0 auto; margin: 0; padding: 0 2rem; text-align: center; font-size: 1.3rem; font-weight: 700; }

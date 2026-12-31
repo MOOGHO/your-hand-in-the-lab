@@ -3,13 +3,18 @@
 // x and y go from 0 to 1 in the image, z has the scale of x. Nothing here is an image.
 
 import { Anchor } from './gesture.js';
+import { closedness } from './grip.js';
 
 const D = Math.PI / 180;
-const FINGERS = [[5, 8], [9, 12], [13, 16], [17, 20]];
 // A comfortable wrist turns by 80 degrees, and an empty cylinder is at 110.
 const GAIN = 1.35;
-// Share of the image, on each side of its centre, that covers the bench.
-const REACH = 0.31;
+// Share of the height of the image, above and under its middle, that covers the bench.
+const HEIGHT = 0.31;
+// home: where the hand rests, in shares of the width of the image from its middle. reach: how far it moves from there.
+// from and span: the part of the bench that it covers, in shares of half the bench.
+// One hand crosses the image to reach both ends of the bench. Each of two hands keeps its side: it stays in the image, and the arms never cross.
+const ALONE = { home: 0, reach: 0.27, from: 0, span: 1 };
+const oneOfTwo = (side) => ({ side, home: 0.18 * side, reach: 0.17, from: 0.25 * side, span: 0.75 });
 // No wrist turns farther with the thumb up at the start: the eye has seen the hand upside down.
 const WRIST = 110;
 const SETTLE_MS = 250;
@@ -20,22 +25,22 @@ const GONE_MS = 600;
 const FAR = 0.45;
 // A wrong angle during a quick movement froze the hand halfway. Turning the wrist moves the palm less than this: 7 cm of bench.
 const LEASH = 0.15;
+// Somebody who shows one hand may still be raising the other.
+const PATIENCE_MS = 2500;
 const limit = (v, max) => Math.max(-max, Math.min(max, v));
 const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
+// Where the palm is, from -0.5 to 0.5. The camera faces the student: its left is the right of the student.
+const palmOf = (points) => [0, 1].map((i) => 0.5 - (points[5][i] + points[9][i] + points[13][i] + points[17][i]) / 4);
 
-// What one image says. The camera faces the student: its left is the right of the student.
-// "open" goes from 0.5 for a fist to 3 for a flat hand.
-export function readHand(points, aspect) {
-  const p = points.map(([x, y, z]) => [(0.5 - x) * aspect, 0.5 - y, z * aspect]);
-  const far = (a, b) => Math.hypot(...p[a].map((v, i) => v - p[b][i]));
-  const stretch = FINGERS.reduce((sum, [knuckle, end]) => sum + far(end, 0) / far(knuckle, 0), 0) / 4;
-  const palm = [0, 1].map((i) => (p[5][i] + p[9][i] + p[13][i] + p[17][i]) / 4);
+// What one image says. "shut" is above 0 for a closed hand, and under 0 for an open one.
+export function readHand(points, aspect, zone = ALONE) {
+  const [across, up] = palmOf(points);
   return {
-    x: limit(palm[0] / (REACH * aspect), 1.15),
-    y: limit(palm[1] / REACH, 1.15),
+    x: zone.from + zone.span * limit((across - zone.home) / zone.reach, 1.15),
+    y: limit(up / HEIGHT, 1.15),
     // The line of the knuckles is vertical when the hand holds a bottle upright.
-    roll: Math.atan2(p[5][0] - p[17][0], p[5][1] - p[17][1]) / D,
-    open: stretch + (0.85 * far(4, 8)) / far(5, 17),
+    roll: Math.atan2((points[17][0] - points[5][0]) * aspect, points[17][1] - points[5][1]) / D,
+    shut: closedness(points, aspect),
   };
 }
 
@@ -52,25 +57,30 @@ export class CameraHand {
   #closed = true;
   #roll = 0;
 
+  constructor(zone = ALONE) {
+    this.zone = { ...zone };
+    this.place = zone.home;
+  }
+
   // One image. "points" is null when no hand is seen. Returns the state, or null before the end of the setting.
   see(points, aspect, now) {
     if (!points) {
       this.#seen = [];
       this.#count = 0;
       this.#gone ??= now;
+      if (now - this.#gone > GONE_MS) this.place = this.zone.home;
       return null;
     }
-    const hand = readHand(points, aspect);
+    [this.place] = palmOf(points);
+    const hand = readHand(points, aspect, this.zone);
     if (this.state.grab && now - (this.#gone ?? now) > GONE_MS && Math.hypot(hand.x - this.#last.x, hand.y - this.#last.y) > FAR) {
       this.#closed = true;
       this.state.grab = false;
     }
     this.#gone = null;
     this.#last = hand;
-    this.#seen.push(hand.open);
-    if (this.#seen.length > 10) this.#seen.shift();
-    if (this.step !== 'ready') return void this.#learn();
-    this.#hold(hand.open < (this.#closed ? this.release : this.take), now);
+    if (this.step !== 'ready') return void this.#learn(hand);
+    this.#hold(hand.shut > (this.#closed ? this.release : this.take), now);
     if (Math.abs(hand.roll) < WRIST) this.#roll = hand.roll;
     const { grab } = this.state;
     if (!grab || now - this.since < SETTLE_MS) this.zero = this.#roll;
@@ -79,18 +89,23 @@ export class CameraHand {
     return this.state;
   }
 
-  #learn() {
-    if (this.#seen.length < 10 || Math.max(...this.#seen) - Math.min(...this.#seen) > 0.45) return;
-    const open = middle(this.#seen);
-    if (this.step === 'open' && open > 2.2) {
-      this.opened = open;
+  // Ten images that agree, for each of the two steps. The limit is then put between the two hands of this student.
+  #learn({ shut }) {
+    this.#seen = [...this.#seen, shut].slice(-10);
+    const wanted = this.step === 'close';
+    if (this.#seen.length < 10 || this.#seen.filter((v) => v > 0 === wanted).length < 9) return;
+    const usual = middle(this.#seen);
+    this.#seen = [];
+    if (!wanted) {
+      this.opened = usual;
+      if (this.zone.side) this.zone.home = this.zone.side * Math.max(0.14, Math.min(0.24, this.place * this.zone.side));
       this.step = 'close';
-      this.#seen = [];
-    } else if (this.step === 'close' && open < this.opened - 0.45) {
-      this.take = open + (this.opened - open) * 0.4;
-      this.release = open + (this.opened - open) * 0.65;
-      this.step = 'ready';
+      return;
     }
+    const between = limit((this.opened + usual) / 2, 1.5);
+    this.take = between + 0.5;
+    this.release = between - 0.5;
+    this.step = 'ready';
   }
 
   // Two images must agree: one wrong image never drops a bottle.
@@ -104,5 +119,50 @@ export class CameraHand {
     if (!closed) return;
     this.state.grabCount = (this.state.grabCount + 1) & 0xff;
     this.since = now;
+  }
+}
+
+// The hands of one person: the two hands, or a single one when only one is shown.
+export class CameraHands {
+  // The right hand first, then the left one.
+  hands = [];
+  #pairs = 0;
+  #since = null;
+
+  // The setting goes on when every hand has done it.
+  get step() {
+    return ['open', 'close'].find((step) => !this.hands.length || this.hands.some((h) => h.step === step)) ?? 'ready';
+  }
+
+  // found: the points of each hand in the image. Returns the state of each hand, null when it is not seen.
+  see(found, aspect, now) {
+    // From the left to the right of the student. Two hands at the same place are one hand seen twice.
+    const seen = found.map((points) => ({ points, place: palmOf(points) })).sort((a, b) => a.place[0] - b.place[0])
+      .filter(({ place }, i, all) => !i || Math.hypot(place[0] - all[i - 1].place[0], place[1] - all[i - 1].place[1]) > 0.08);
+    if (this.step !== 'ready') this.#choose(seen.length, now);
+    const own = this.#share(seen);
+    this.hands.forEach((hand, i) => (hand.points = own[i]?.points ?? null));
+    const waiting = this.hands.length === 1 && this.step === 'open' && now - this.#since < PATIENCE_MS;
+    return waiting ? [null] : this.hands.map((hand) => hand.see(hand.points, aspect, now));
+  }
+
+  #choose(count, now) {
+    this.#pairs = count > 1 ? this.#pairs + 1 : 0;
+    if (count > 1) this.#since = now;
+    if (this.#pairs > 2 && this.hands.length < 2) this.hands = [new CameraHand(oneOfTwo(1)), new CameraHand(oneOfTwo(-1))];
+    else if (count === 1 && (!this.hands.length || (this.hands.length === 2 && now - this.#since > PATIENCE_MS))) {
+      this.hands = [new CameraHand()];
+      this.#since = now;
+    }
+  }
+
+  #share(seen) {
+    const [right, left] = this.hands;
+    if (seen.length > 1 && left) return [seen.at(-1), seen[0]];
+    if (!seen.length || !right) return [];
+    const near = (hand) => [...seen].sort((a, b) => Math.abs(a.place[0] - hand.place) - Math.abs(b.place[0] - hand.place))[0];
+    if (!left) return [near(right)];
+    const [only] = seen;
+    return Math.abs(only.place[0] - right.place) < Math.abs(only.place[0] - left.place) ? [only, null] : [null, only];
   }
 }

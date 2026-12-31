@@ -2,7 +2,7 @@
 // Deterministic: the same gestures always give the same result. Lengths in cm, volumes in mL.
 // In "contents", names that start with ~ are tracers: they count the mL that came from a bottle.
 
-import { colourChange, equivalenceVolume, indicatorColour, indicatorFits, pH } from './chem.js';
+import { PRODUCTS, colourChange, equivalenceVolume, indicatorColour, indicatorFits, pH } from './chem.js';
 
 const STEP = 1 / 120;
 const DROP = 0.05;
@@ -10,6 +10,12 @@ const DROP = 0.05;
 const LATE = 0.3;
 const RAD = Math.PI / 180;
 export const GRAB_DISTANCE = 13;
+// Closing a hand moves it a little, and a camera sees it late. The object that stood out for STEADY seconds is still wanted MEMORY seconds later, up to MISSED cm away.
+const STEADY = 0.15;
+const MEMORY = 0.35;
+const MISSED = 20;
+// A hand that closes a little too soon still takes the first object that it reaches during this time, in seconds.
+const SOON = 0.7;
 
 // r and h: inside radius and height. lip: where the liquid leaves, from the centre. flow: fastest
 // pouring speed in mL/s. grip: hand above the centre.
@@ -112,7 +118,9 @@ export class Bench {
       Object.assign(hand, { x: input.x, y: input.y, tilt: input.tilt });
       // A quick release and grab can fall between two packets: the counter reveals it.
       if (hand.grab && input.grab && input.grabCount !== hand.grabCount) this.#release(hand);
-      if (input.grab && (!hand.grab || input.grabCount !== hand.grabCount)) this.#take(hand);
+      if (input.grab && (!hand.grab || input.grabCount !== hand.grabCount)) hand.trying = this.#take(hand) ? 0 : this.time + SOON;
+      else if (input.grab && this.time < hand.trying && this.#take(hand)) hand.trying = 0;
+      if (!input.grab) this.#aimAt(hand);
       if (!input.grab && hand.grab) this.#release(hand);
       hand.grab = input.grab;
       hand.grabCount = input.grabCount;
@@ -131,32 +139,55 @@ export class Bench {
   }
 
   // The closest object that a free hand would take.
-  reach({ x, y }) {
+  reach(hand) {
     let best = null;
     let distance = GRAB_DISTANCE;
     for (const item of this.items.values()) {
-      if (item.heldBy || item.hidden || !(GLASS[item.kind]?.grab || item.kind === 'tap')) continue;
-      const d = Math.hypot(item.x - x, (item.y + (GLASS[item.kind]?.grip ?? 0) - y) * 0.7);
+      const d = this.#away(item, hand);
       if (d < distance) [best, distance] = [item, d];
     }
     return best;
   }
 
+  // Infinity for what nobody can take now.
+  #away(item, { x, y }) {
+    if (item.heldBy || item.hidden || !(GLASS[item.kind]?.grab || item.kind === 'tap')) return Infinity;
+    return Math.hypot(item.x - x, (item.y + (GLASS[item.kind]?.grip ?? 0) - y) * 0.7);
+  }
+
+  // Follows which object stands out for an open hand, and since when.
+  #aimAt(hand) {
+    const near = this.reach(hand);
+    if (near === hand.near) return;
+    if (hand.near && this.time - hand.since >= STEADY) hand.before = { item: hand.near, until: this.time + MEMORY };
+    Object.assign(hand, { near, since: this.time });
+  }
+
+  #wanted(hand) {
+    const near = this.reach(hand);
+    const { before } = hand;
+    const steady = near && near === hand.near && this.time - hand.since >= STEADY;
+    if (!steady && before && this.time < before.until && this.#away(before.item, hand) < MISSED) return before.item;
+    return near;
+  }
+
+  // True when something was taken.
   #take(hand) {
-    if (this.finished || hand.holds) return;
-    const item = this.reach(hand);
-    if (!item) return;
+    if (this.finished || hand.holds) return false;
+    const item = this.#wanted(hand);
+    if (!item) return false;
     if (item.kind === 'goggles') {
       this.goggles = true;
       item.hidden = true;
       this.log('GOGGLES');
-      return;
+      return true;
     }
     item.heldBy = hand.id;
     hand.holds = item.id;
     hand.startTilt = hand.tilt;
     hand.startOpen = item.open || 0;
     this.log('TAKE', { item: item.id }, { once: false });
+    return true;
   }
 
   #release(hand) {
@@ -398,6 +429,17 @@ export class Bench {
       if (mmol > 0 && item.volume > 0) return mixOver([...tint.rgb, 0.85 * (1 - Math.exp((-tint.k * mmol) / item.volume))]);
     }
     return item.tint ?? WATER;
+  }
+
+  // Where the titrant falls, there is too much of it for a moment: the indicator already shows its last colour there.
+  // The stirrer mixes this cloud at once at the beginning, and more and more slowly near the colour change. Null when nothing can be seen.
+  cloud() {
+    const flask = this.items.get('flask');
+    const change = this.colourChange();
+    if (change === null) return null;
+    const [indicator] = Object.entries(flask.drops).sort((a, b) => b[1] - a[1])[0];
+    const last = PRODUCTS[this.lab.titrant.product].role === 'base' ? 14 : 0;
+    return { colour: indicatorColour(indicator, last), seconds: 0.25 + 1.75 * Math.exp(-Math.max(0, change - this.added()) / 0.8) };
   }
 
   // What the student wrote: the volume taken and the volume read on the burette, in mL, then the concentration in mol/L.

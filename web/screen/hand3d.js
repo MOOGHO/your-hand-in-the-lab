@@ -91,7 +91,7 @@ export class Hand3D {
     this.group.position.set(x, y, 0);
     // Free, it shows its back with the fingers up. It turns around the glass while it closes.
     const open = 1 - this.shape.curl;
-    this.hand.rotation.set(open * 1.15, open * -1.2, -tilt);
+    this.hand.rotation.set(open * 1.15, open * -1.2 * this.side, -tilt);
     const from = this.wrist.clone().applyEuler(this.hand.rotation);
     // The forearm always comes from the student, in front of the bench.
     const down = new THREE.Vector3(this.side * 0.42, -0.72, 0.55).normalize();

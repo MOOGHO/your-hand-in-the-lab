@@ -33,7 +33,7 @@ async function record({ seed, fps, look }) {
         draw(1 / ${fps});
         const image = await createImageBitmap(canvas);
         eye.postMessage(image, [image]);
-        const { points } = await answer();
+        const { found: [points] } = await answer();
         t += 1000 / ${fps};
         out.push({ t: Math.round(t), trial, ...Object.fromEntries(Object.entries(wanted).map(([k, v]) => [k, Number(v.toFixed(3))])), points: points?.map((p) => p.map((v) => Number(v.toFixed(4)))) ?? null });
       }

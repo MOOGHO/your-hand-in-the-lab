@@ -101,6 +101,15 @@ export class Scene {
     this.hands = new Map();
     this.drops = [];
     this.puddles = [];
+    this.clouds = [];
+    this.soft = canvasTexture(64, 64, (g) => {
+      const r = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+      r.addColorStop(0, 'rgba(255,255,255,1)');
+      r.addColorStop(0.5, 'rgba(255,255,255,.75)');
+      r.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = r;
+      g.fillRect(0, 0, 64, 64);
+    });
     this.#room();
     if (slow) this.lighter();
     // The bench of a phone is hidden, so without a size, until the lab begins.
@@ -184,12 +193,13 @@ export class Scene {
     return camera;
   }
 
-  // The camera comes closer when nothing else is to be reached: the tap is in the only hand, or the lab is finished.
+  // The camera comes closer when nothing else is to be reached: one hand is on the tap and nobody else works, or the lab is finished.
+  // The hands of the camera, 5 and 6, are those of one person: the second one may be free.
   #approach(bench, dt) {
     const glass = bench.items.get('flask') ?? bench.items.get('volumetric');
-    const [hand] = bench.hands.values();
-    const alone = bench.hands.size === 1;
-    this.close = Boolean(bench.finished || (alone && hand.holds === 'tap'));
+    const hands = [...bench.hands.values()];
+    const tap = hands.find((h) => h.holds === 'tap');
+    this.close = Boolean(bench.finished || (tap && hands.every((h) => h === tap || (h.id > 4 && !h.holds))));
     const wanted = this.close ? { x: glass.x, y: 11, half: glass.kind === 'volumetric' ? 15 : 13.5 } : this.wide;
     const k = 1 - Math.exp(-dt * 3.5);
     for (const key of ['x', 'y', 'half']) this.view[key] += (wanted[key] - this.view[key]) * k;
@@ -205,11 +215,12 @@ export class Scene {
 
   load(bench) {
     for (const { group } of this.items.values()) this.world.remove(group);
-    for (const p of [...this.puddles, ...this.drops]) this.world.remove(p.mesh ?? p);
+    for (const p of [...this.puddles, ...this.drops, ...this.clouds]) this.world.remove(p.mesh ?? p);
     if (this.stand) this.world.remove(this.stand);
     this.items.clear();
     this.puddles = [];
     this.drops = [];
+    this.clouds = [];
     this.stand = null;
     for (const item of bench.items.values()) this.items.set(item.id, this.#build(item, bench));
     if (bench.items.has('burette')) this.#buildStand(bench.items.get('burette').x);
@@ -439,9 +450,14 @@ export class Scene {
           const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.1 }));
           mesh.position.set(x, y, 0);
           this.world.add(mesh);
-          this.drops.push({ mesh, bottom, speed: 0 });
+          this.drops.push({ mesh, bottom, speed: 0, stains: item.kind === 'burette' });
         }
         return;
+      }
+      // A thread of liquid stains the flask without a break.
+      if (item.kind === 'burette' && (this.pouring = (this.pouring ?? 0) + dt) > 0.07) {
+        this.pouring = 0;
+        this.#cloud(bench, bottom);
       }
       const flow = this.flows[i] ??= this.#flow();
       flow.visible = true;
@@ -455,8 +471,33 @@ export class Scene {
       d.mesh.position.y -= d.speed * dt;
       if (d.mesh.position.y > d.bottom) return true;
       this.world.remove(d.mesh);
+      if (d.stains) this.#cloud(bench, d.bottom);
       return false;
     });
+    this.clouds = this.clouds.filter((c) => {
+      c.age += dt / c.seconds;
+      const { mesh } = c;
+      // It sinks, turns with the stirrer and spreads until nothing is left of it.
+      const turn = c.turn + c.age * 5;
+      const wide = 1.1 + 2.1 * Math.sqrt(Math.min(1, c.age));
+      mesh.position.set(c.x + Math.sin(turn) * 1.1 * c.age, c.top - 0.5 - c.age * c.depth, 1.2);
+      mesh.scale.set(wide * 1.5, wide, 1);
+      mesh.material.opacity = c.strength * Math.max(0, 1 - c.age) ** 0.7;
+      if (c.age < 1) return true;
+      this.world.remove(mesh);
+      return false;
+    });
+  }
+
+  #cloud(bench, top) {
+    const cloud = bench.cloud();
+    if (!cloud || this.clouds.length > 40) return;
+    const [r, g, b, alpha] = cloud.colour;
+    const { x, y } = bench.items.get('flask');
+    const mesh = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.soft, color: new THREE.Color(`rgb(${r}, ${g}, ${b})`), transparent: true, depthTest: false, depthWrite: false }));
+    mesh.renderOrder = 2.5;
+    this.world.add(mesh);
+    this.clouds.push({ mesh, x, top, depth: Math.max(0.6, (top - y + 5.9) * 0.55), age: 0, turn: this.clouds.length * 2.4, seconds: cloud.seconds, strength: Math.min(1, alpha * 1.4) });
   }
 
   #flow() {
@@ -481,16 +522,19 @@ export class Scene {
   #drawHands(bench, hands, dt) {
     for (const [id, hand] of this.hands) {
       if (hands.some((h) => h.id === id)) continue;
-      this.world.remove(hand.group);
+      this.world.remove(hand.group, hand.ring);
       this.hands.delete(id);
     }
     for (const input of hands) {
       let hand = this.hands.get(input.id);
       if (!hand) {
-        hand = new Hand3D(GLOVES[(input.id - 1) % GLOVES.length]);
+        const glove = GLOVES[(input.id - 1) % GLOVES.length];
+        hand = new Hand3D(glove, input.mirrored);
         Object.assign(hand, { curl: 0, radius: 1.5, at: { x: input.x, y: input.y, tilt: 0 } });
+        hand.ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.09, 8, 40), new THREE.MeshBasicMaterial({ color: glove }));
+        hand.ring.rotation.x = Math.PI / 2 - 0.35;
         this.hands.set(input.id, hand);
-        this.world.add(hand.group);
+        this.world.add(hand.group, hand.ring);
       }
       const holds = bench.hands.get(input.id)?.holds;
       const item = holds && bench.items.get(holds);
@@ -501,7 +545,7 @@ export class Scene {
         const glass = GLASS[item.kind];
         const a = -item.tilt * RAD;
         const grip = tap ? 0 : glass.grip ?? (item.kind === 'dropper' ? 0 : -glass.h * 0.08);
-        Object.assign(wanted, { x: item.x - Math.sin(a) * grip + (tap ? 1.2 : 0), y: item.y + Math.cos(a) * grip, tilt: item.tilt });
+        Object.assign(wanted, { x: item.x - Math.sin(a) * grip + (tap ? 1.2 * hand.side : 0), y: item.y + Math.cos(a) * grip, tilt: item.tilt });
         radius = tap ? 0.6 : item.kind === 'pipette' ? 0.6 : Math.min(3.7, glass.r + 0.1);
       }
       const k = 1 - Math.exp(-dt * (item ? 30 : 60));
@@ -513,6 +557,14 @@ export class Scene {
       hand.material.opacity = input.stale ? 0.4 : 1;
       hand.material.transparent = Boolean(input.stale);
       hand.group.visible = !bench.finished;
+      // The ring shows what this hand would take if it closed now, and where.
+      const near = !bench.finished && !input.grab && !input.stale && !item && bench.reach(input);
+      hand.ring.visible = Boolean(near);
+      if (near) {
+        const { r = 2, grip: height = 0 } = GLASS[near.kind] ?? {};
+        hand.ring.position.set(near.x, near.y + height, 0);
+        hand.ring.scale.setScalar(r + 1.3);
+      }
     }
   }
 }

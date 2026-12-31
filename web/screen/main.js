@@ -190,8 +190,8 @@ $('again').onclick = nextFlask;
 const GUIDE = { open: 'cameraOpen', close: 'cameraClose', ready: 'cameraReady' };
 
 function guide() {
-  const step = app.camera?.model?.step;
-  $('guide').textContent = t(GUIDE[step] ?? 'cameraWait');
+  const { step, hands } = app.camera?.model ?? {};
+  $('guide').textContent = t(step === 'close' && hands.length > 1 ? 'cameraCloseTwo' : GUIDE[step] ?? 'cameraWait');
   $('eye').classList.toggle('small', step === 'ready');
 }
 
@@ -243,7 +243,7 @@ function play(lab, id) {
   $('finish').hidden = false;
   $('pause').hidden = false;
   for (const id of ['why', 'again', 'next-student']) $(id).hidden = true;
-  $('restart').hidden = Boolean(app.class);
+  $('restart').hidden = $('show-me').hidden = Boolean(app.class);
   $('join').hidden = Boolean(app.camera);
   $('ask').hidden = true;
   document.body.classList.remove('asking');
@@ -284,9 +284,14 @@ function followSteps() {
 // Under this number of images per second, a careful student is sometimes accused.
 const SLOW = 10;
 
+const GONE_MS = 900;
+const holding = (hand) => app.bench?.hands.get(hand.seat)?.holds;
+
 function advise(now) {
   const lost = [...app.line.hands.values()].some((h) => h.pose && now - h.at > 1200);
-  const unseen = app.camera?.hand.pose && now - app.camera.hand.at > 900;
+  const filmed = (app.camera?.hands ?? []).filter((h) => h.pose);
+  // One of two hands may rest on the table.
+  const unseen = filmed.length && (filmed.every((h) => now - h.at > GONE_MS) || filmed.some((h) => now - h.at > GONE_MS && holding(h)));
   const slow = app.camera?.rate && app.camera.rate < SLOW && !app.bench?.finished;
   if (app.camera && app.bench) app.bench.late = app.camera.late;
   let text = null;
@@ -397,7 +402,12 @@ function robotAnswers() {
   $('side').value = app.played.asked.side;
   $('why').requestSubmit();
 }
-$('restart').onclick = () => (app.robot ? robot(app.robot.mistake) : play(app.lab, app.labId));
+$('restart').onclick = () => (query.has('robot') ? robot(app.robot.mistake) : play(app.lab, app.labId));
+// The robot does the whole titration without a mistake: the student sees the gestures and the colours before trying.
+$('show-me').onclick = () => {
+  robot(false);
+  $('show-me').hidden = true;
+};
 $('pause').onclick = () => {
   app.paused = !app.paused;
   $('pause').textContent = t(app.paused ? 'resume' : 'pause');
@@ -456,8 +466,13 @@ let last = performance.now();
 
 function inputs(now, dt) {
   const list = [];
-  for (const hand of [...app.line.hands.values(), app.camera?.hand]) {
-    if (!hand?.pose) continue;
+  const filmed = (app.camera?.hands ?? []).filter((h) => h.pose);
+  for (const hand of [...app.line.hands.values(), ...filmed]) {
+    if (!hand.pose) continue;
+    if (filmed.length > 1 && filmed.includes(hand) && now - hand.at > GONE_MS && !holding(hand)) {
+      filters.delete(hand.id);
+      continue;
+    }
     let f = filters.get(hand.id);
     if (!f) filters.set(hand.id, (f = { x: new OneEuro(1.6, 0.3), y: new OneEuro(1.6, 0.3), tilt: new OneEuro(1.6, 0.08) }));
     const { x, y } = toBench(hand.pose.x, hand.pose.y);
@@ -468,7 +483,8 @@ function inputs(now, dt) {
       tilt: f.tilt.next(hand.pose.tilt, dt),
       grab: hand.pose.grab,
       grabCount: hand.pose.grabCount,
-      stale: now - hand.at > (hand === app.camera?.hand ? 1000 * app.camera.late : STALE_MS),
+      stale: now - hand.at > (filmed.includes(hand) ? 1000 * app.camera.late : STALE_MS),
+      mirrored: hand.mirrored,
     });
   }
   return list;
@@ -480,7 +496,7 @@ function tellAll(data) {
 
 function feedback(now) {
   const { bench } = app;
-  for (const seat of [...app.line.hands.keys(), ...(app.camera ? [app.camera.hand.seat] : [])]) {
+  for (const seat of [...app.line.hands.keys(), ...(app.camera?.hands ?? []).map((h) => h.seat)]) {
     const holds = bench.hands.get(seat)?.holds ?? null;
     const before = told.get(seat) ?? { holds: null, buzz: 0 };
     if (before.holds !== holds) {

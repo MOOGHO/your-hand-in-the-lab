@@ -183,3 +183,41 @@ test('a camera that answers late widens what is not charged to the student', () 
   };
   assert.ok(closing(0.6) > 1.5 * closing(), `${closing(0.6)} and ${closing()}`);
 });
+
+// Plays [seconds, x, y, closed?] steps with one hand, and gives what it holds at the end.
+function holds(steps, bench = new Bench(TITRATION)) {
+  let closed = false;
+  let grabCount = 0;
+  for (const [seconds, x, y, grab] of steps) {
+    if (grab && !closed) grabCount++;
+    closed = Boolean(grab);
+    for (let i = 0; i < seconds * 60; i++) bench.step(1 / 60, [{ id: 5, x, y, tilt: 0, grab: closed, grabCount }]);
+  }
+  return bench.hands.get(5).holds;
+}
+
+test('a hand that closes too soon, or slides while it closes, still takes what it wanted', () => {
+  // The bulb of the pipette is at (-11, 25).
+  assert.equal(holds([[0.5, -11, 25], [0.2, -11, 25, true]]), 'pipette');
+  assert.equal(holds([[0.5, 12, 40], [0.3, 12, 40, true], [0.2, -11, 25, true]]), 'pipette', 'closed 0.3 s too soon');
+  assert.equal(holds([[0.5, -11, 25], [0.1, -26, 28], [0.2, -26, 28, true]]), 'pipette', 'slid by 15 cm at the last moment');
+  // Two droppers are 5 cm apart: the one that stood out before the slide is the one that is wanted.
+  assert.equal(holds([[0.5, 1, 3.5], [0.1, 5, 3.5], [0.2, 5, 3.5, true]]), 'bromothymolBlue');
+  assert.equal(holds([[0.5, 1, 3.5], [0.4, 5, 3.5], [0.2, 5, 3.5, true]]), 'phenolphthalein', 'a real choice is respected');
+});
+
+test('a closed hand does not collect everything on its way', () => {
+  assert.equal(holds([[0.5, 12, 40], [1, 12, 40, true], [0.5, -11, 25, true]]), null, 'closed for a long time');
+  assert.equal(holds([[0.5, -11, 25], [0.1, 25, 40], [0.2, 25, 40, true]]), null, 'too far from what it saw');
+});
+
+test('two hands work at the same time, and cannot take the same object', () => {
+  const bench = new Bench(TITRATION);
+  const both = (grab, x = -31) => { for (let i = 0; i < 30; i++) bench.step(1 / 60, [{ id: 5, x: -11, y: 25, tilt: 0, grab, grabCount: Number(grab) }, { id: 6, x, y: 6, tilt: 0, grab, grabCount: Number(grab) }]); };
+  both(false);
+  both(true);
+  assert.deepEqual([5, 6].map((id) => bench.hands.get(id).holds), ['pipette', 'stock']);
+  const other = new Bench(TITRATION);
+  for (const grab of [false, true]) for (let i = 0; i < 30; i++) other.step(1 / 60, [5, 6].map((id) => ({ id, x: -11, y: 25, tilt: 0, grab, grabCount: Number(grab) })));
+  assert.deepEqual([5, 6].map((id) => other.hands.get(id).holds), ['pipette', null]);
+});

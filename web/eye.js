@@ -1,4 +1,4 @@
-// A worker: it receives the images of the camera and answers with the 21 points of one hand.
+// A worker: it receives the images of the camera and answers with the 21 points of each hand.
 // The images stay in the memory of this device: nothing here can send them, and nothing keeps them.
 
 const FROM = '/vendor/hands/';
@@ -25,10 +25,11 @@ self.document = {
 importScripts(`${FROM}hands.js`);
 
 const hands = new Hands({ locateFile: (file) => FROM + file });
-hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5 });
-let points = null;
-hands.onResults(({ multiHandLandmarks: [hand] = [] }) => {
-  points = hand?.map(({ x, y, z }) => [x, y, z]) ?? null;
+// A hand low in the image is hard to find again: a lower limit for the first look, then the second model still refuses what is not a hand.
+hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.3, minTrackingConfidence: 0.5 });
+let found = [];
+hands.onResults(({ multiHandLandmarks = [] }) => {
+  found = multiHandLandmarks.map((hand) => hand.map(({ x, y, z }) => [x, y, z]));
 });
 
 async function look(image) {
@@ -41,11 +42,13 @@ async function look(image) {
 // The first image takes a few seconds: an empty one is used for it.
 const ready = look(new OffscreenCanvas(64, 48)).then(() => postMessage({ ready: true }), (error) => postMessage({ error: String(error) }));
 
+// A number says how many hands to look for: while one is missing, each image takes longer.
 onmessage = async ({ data }) => {
   await ready;
+  if (typeof data === 'number') return hands.setOptions({ maxNumHands: data });
   try {
     const ms = await look(data);
-    postMessage({ points, ms });
+    postMessage({ found, ms });
   } catch (error) {
     postMessage({ error: String(error) });
   }
