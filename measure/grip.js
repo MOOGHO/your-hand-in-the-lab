@@ -1,17 +1,20 @@
 // Teaches a small neural network to know a closed hand from an open one, then tests it on films that it has never seen.
 //   node measure/grip.js          trains and tests with the points kept in grip-films.json (less than a minute)
 //   node measure/grip.js --film   films the 3D hand again first (Chrome or Edge, a few minutes)
+// With --small, the same for the small hand model of the slow devices: its points are less exact, so it has its own network.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { random } from '../shared/bot.js';
 import { CameraHand, readHand } from '../shared/camera-hand.js';
 import { answer, closedness, shapeOf } from '../shared/grip.js';
-import { MODEL } from '../shared/grip-model.js';
+import { MODELS } from '../shared/grip-model.js';
 import { launch, startServer } from './browser.js';
 import { openStudio } from './film/studio.js';
 import { save } from './score.js';
 
-const FILE = 'measure/grip-films.json';
+const EYE = process.argv.includes('--small') ? 'small' : 'full';
+const NAME = EYE === 'small' ? 'grip-small' : 'grip';
+const FILE = EYE === 'small' ? 'measure/grip-films-small.json' : 'measure/grip-films.json';
 const FPS = 12;
 const SKINS = [0x3b2417, 0x5a3825, 0xb5764e, 0xe0b090];
 
@@ -76,7 +79,7 @@ async function filmAll() {
       // Any page of the application gives its eye. This one draws nothing in 3D.
       await page.call('Page.navigate', { url: `${server.url}/teacher/` });
       await page.until('document.readyState === "complete"');
-      await page.run(`window.eye = new Worker('/eye.js'); window.answer = () => new Promise((ok) => { eye.onmessage = ({ data }) => ok(data); }); answer().then(() => eye.postMessage(1))`);
+      await page.run(`window.eye = new Worker('/eye.js?${EYE === 'small' ? 1 : 0}'); window.answer = () => new Promise((ok) => { eye.onmessage = ({ data }) => ok(data); }); answer().then(() => eye.postMessage(1))`);
       for (let i = first; i < jobs.length; i += 4) jobs[i].frames = await record(page, jobs[i]);
     } finally {
       await browser.close();
@@ -143,10 +146,10 @@ function teach(examples, { neurons = 16, turns = 150, step = 0.002, keepSmall = 
 const short = (list) => list.map((v) => (Array.isArray(v) ? short(v) : Number(v.toPrecision(4))));
 const net = teach(examples);
 const model = { middle: short(middle), spread: short(spread), inner: short(net.inner), outer: short(net.outer) };
-writeFileSync('shared/grip-model.js', `// Written by measure/grip.js: do not edit.\nexport const MODEL = {\n${Object.entries(model).map(([k, v]) => `  ${k}: ${JSON.stringify(v).replaceAll('],[', '],\n    [')},`).join('\n')}\n};\n`);
-
 // The application now decides with these numbers.
-Object.assign(MODEL, model);
+MODELS[EYE] = model;
+const written = Object.entries(MODELS).map(([eye, m]) => `  ${eye}: {\n${Object.entries(m).map(([k, v]) => `    ${k}: ${JSON.stringify(v).replaceAll('],[', '],\n      [')},`).join('\n')}\n  },`);
+writeFileSync('shared/grip-model.js', `// Written by measure/grip.js: do not edit.\nexport const MODELS = {\n${written.join('\n')}\n};\n`);
 
 // --- The tests ---------------------------------------------------------------------
 // The first version looked at the gap between the fingers and the wrist, and at the gap between the thumb and the first finger.
@@ -187,7 +190,7 @@ function firstVersion() {
   };
 }
 function newVersion() {
-  const hand = new CameraHand();
+  const hand = new CameraHand(undefined, EYE);
   return (points, now) => (hand.see(points, ASPECT, now), hand.state.grab);
 }
 // Eight objects in each test. The hand is closed from the second to the seventh of the eight steps of an object.
@@ -213,7 +216,7 @@ function judge(version) {
   return found;
 }
 
-const trained = (points) => closedness(points, ASPECT) > 0;
+const trained = (points) => closedness(points, ASPECT, EYE) > 0;
 const result = { objects: 8 * tests.length, hands: tests.length, lessonImages: examples.length, rightImageByImage: Number(accuracy(trained).toFixed(3)), before: judge(firstVersion), after: judge(newVersion) };
 console.log(JSON.stringify(result, null, 1));
-save('grip', { limit: 'one 3D hand, filmed with four colours of skin and many arms and grips: no real hand has been filmed yet', ...result });
+save(NAME, { limit: 'one 3D hand, filmed with four colours of skin and many arms and grips: no real hand has been filmed yet', ...result });

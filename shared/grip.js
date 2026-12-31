@@ -1,7 +1,7 @@
 // Is a hand closed around something? A small neural network, trained by us, answers from the shape of the hand.
 // measure/grip.js films a 3D hand, trains this network and writes its numbers in grip-model.js.
 
-import { MODEL } from './grip-model.js';
+import { MODELS } from './grip-model.js';
 
 const FINGERS = [[5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20], [1, 2, 3, 4]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -38,4 +38,8 @@ export function shapeOf(points, aspect) {
 export const answer = ({ inner, outer }, x) => inner.reduce((sum, neuron, k) => sum + outer[k] * Math.max(0, x.reduce((s, v, i) => s + v * neuron[i], neuron[x.length])), outer[inner.length]);
 
 // Above 0 for a closed hand, under 0 for an open one. The farther from 0, the surer.
-export const closedness = (points, aspect) => answer(MODEL, shapeOf(points, aspect).map((v, i) => (v - MODEL.middle[i]) / MODEL.spread[i]));
+// eye: "full" or "small", the model that found the points. The small one is less exact, so it has its own network.
+export function closedness(points, aspect, eye = 'full') {
+  const model = MODELS[eye];
+  return answer(model, shapeOf(points, aspect).map((v, i) => (v - model.middle[i]) / model.spread[i]));
+}

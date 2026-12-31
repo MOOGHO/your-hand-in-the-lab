@@ -8,20 +8,24 @@ import { openStudio } from './film/studio.js';
 import { save } from './score.js';
 
 const LATER = (ms) => `{ const Eye = Worker; window.Worker = class extends Eye { set onmessage(f) { super.onmessage = (e) => { window.images = (window.images ?? 0) + 1; setTimeout(() => f(e), ${ms}); }; } }; }`;
+// weak: the eye of a phone without a graphics card, which already knows its way. Small hand model, one hand only.
+const WEAK = `if (location.origin !== "null") localStorage.eye = 2; { const Eye = Worker; window.Worker = class extends Eye { set onmessage(f) { super.onmessage = (e) => { if (e.data.ms) e.data.ms += 90; f(e); }; } }; }`;
 const studio = await openStudio();
 const server = await startServer();
 const browser = await launch({ args: ['--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])] });
 
 // late: milliseconds added to each image, like the processor of a cheaper phone.
 // two: the student shows two hands, and works with the one that is nearer to what it wants.
-async function whole(lab, { plan = {}, look = {}, mobile = false, late = 0, two = false } = {}) {
-  const page = await browser.page('about:blank', { w: mobile ? 844 : 1280, h: mobile ? 390 : 720, mobile, before: `${SIXTY}; ${LATER(late)}` });
+async function whole(lab, { plan = {}, look = {}, mobile = false, late = 0, two = false, weak = false } = {}) {
+  const page = await browser.page('about:blank', { w: mobile ? 844 : 1280, h: mobile ? 390 : 720, mobile, before: `${SIXTY}; ${weak ? WEAK : ''}; ${LATER(late)}` });
   // The film comes from another address, only for this measure.
   await page.call('Page.setBypassCSP', { enabled: true });
   await page.call('Page.navigate', { url: `${server.url}/screen/?lang=en&lab=${lab}` });
   await page.until('window.labScreen?.frames > 5');
   await page.run(`import('${studio.url}/film.js').then(async ({ film }) => { window.film = await film(${JSON.stringify({ ...look, pair: two })}); })`);
   // Two hands wait side by side, and their forearms rise from the table. One hand alone points at the camera: the eye loses it more often.
+  // The small model also loses it when it is open: the page asks for the fingers up.
+  if (weak) await page.run('film.up = 25');
   if (two) await page.run('Object.assign(film, { x: 0.58, up: 25 }); Object.assign(film.left, { x: -0.58, up: 25 })');
   await page.run(`document.querySelector('#use-camera').click()`);
   const started = performance.now();
@@ -92,13 +96,13 @@ async function whole(lab, { plan = {}, look = {}, mobile = false, late = 0, two 
     clearInterval(playing);
     const at = (list, q) => { const s = [...list].sort((a, b) => a - b); return Number((s[Math.floor(q * s.length)] ?? 0).toFixed(1)); };
     const { taken_mL, added_mL, turn_mL } = labScreen.bench.finished.result;
-    return { taken_mL, added_mL, turn_mL, takenByEachHand: play.used, imagesPerSecond: Number((images / (performance.now() - play.start) * 1000).toFixed(1)), imageMs: { p50: at(labScreen.camera.times, 0.5), p95: at(labScreen.camera.times, 0.95) }, handLostSeconds: Number(play.lost.toFixed(1)), wrongGripPercent: Number((100 * play.wrong.grab / play.wrong.frames).toFixed(1)), graspErrorCm: { p50: at(play.away, 0.5), max: at(play.away, 0.999) }, tiltErrorDegrees: { p50: at(play.tilts, 0.5), p90: at(play.tilts, 0.9) } };
+    return { eye: labScreen.camera.way.now, taken_mL, added_mL, turn_mL, takenByEachHand: play.used, imagesPerSecond: Number((images / (performance.now() - play.start) * 1000).toFixed(1)), imageMs: { p50: at(labScreen.camera.times, 0.5), p95: at(labScreen.camera.times, 0.95) }, handLostSeconds: Number(play.lost.toFixed(1)), wrongGripPercent: Number((100 * play.wrong.grab / play.wrong.frames).toFixed(1)), graspErrorCm: { p50: at(play.away, 0.5), max: at(play.away, 0.999) }, tiltErrorDegrees: { p50: at(play.tilts, 0.5), p90: at(play.tilts, 0.9) } };
   })()`);
   Object.assign(report, await page.run(REPORT));
   const trace = process.argv.find((a) => a.startsWith('--trace='))?.slice(8);
   if (trace) await writeFile(trace, JSON.stringify(await page.run('play.trace')));
   await page.close();
-  return { lab, plan, look, mobile, late, hands: two ? 2 : 1, settingMs: Math.round(setting), ...report, errors: page.errors };
+  return { lab, plan, look, mobile, late, ...(weak && { weak }), hands: two ? 2 : 1, settingMs: Math.round(setting), ...report, errors: page.errors };
 }
 
 const only = process.argv.find((a) => a.startsWith('--lab='))?.slice(6);
@@ -107,8 +111,8 @@ const play = (list) => Promise.all(list.map((args) => whole(...args).catch((e) =
 let plays;
 try {
   // Two at a time, and a pair of hands alone: more films on one PC would slow each other down.
-  if (only) plays = await play([[only, { mobile: process.argv.includes('--mobile'), two: process.argv.includes('--two'), plan: process.argv.includes('--mistakes') ? mistakes : {}, late: Number(process.argv.find((a) => a.startsWith('--late='))?.slice(7) ?? 0) }]]);
-  else plays = [...await play([['titration-hcl', { two: true }]]), ...await play([['titration-ammonia', { two: true, plan: mistakes }]]), ...await play([['titration-hcl', { two: true, late: 60 }]]), ...await play([['titration-hcl'], ['titration-ammonia', { mobile: true, plan: mistakes }]]), ...await play([['titration-vinegar', { mobile: true, late: 60 }], ['titration-hcl', { mobile: true, late: 60, plan: mistakes }]])];
+  if (only) plays = await play([[only, { mobile: process.argv.includes('--mobile'), two: process.argv.includes('--two'), weak: process.argv.includes('--weak'), plan: process.argv.includes('--mistakes') ? mistakes : {}, late: Number(process.argv.find((a) => a.startsWith('--late='))?.slice(7) ?? 0) }]]);
+  else plays = [...await play([['titration-hcl', { two: true }]]), ...await play([['titration-ammonia', { two: true, plan: mistakes }]]), ...await play([['titration-hcl', { two: true, late: 60 }]]), ...await play([['titration-hcl'], ['titration-ammonia', { mobile: true, plan: mistakes }]]), ...await play([['titration-vinegar', { mobile: true, late: 60 }], ['titration-hcl', { mobile: true, late: 60, plan: mistakes }]]), ...await play([['titration-hcl', { mobile: true, weak: true, late: 35 }]]), ...await play([['titration-ammonia', { mobile: true, weak: true, late: 35, plan: mistakes }]])];
 } finally {
   await browser.close();
   server.stop();

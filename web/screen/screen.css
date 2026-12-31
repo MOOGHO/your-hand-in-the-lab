@@ -67,6 +67,7 @@ table { border-collapse: collapse; }
 .lobby #join p[data-t="join"] { font-size: 1.3rem; line-height: 1.2; margin: 0 0 .6rem; }
 #join.small { width: 104px; padding: .5rem; }
 #join.small > :not(#use-camera, #qr) { display: none; }
+.alone #join > :not(#use-camera, #camera-note) { display: none; }
 #eye { position: absolute; margin: 0; inset: 0; margin: auto; width: min(34rem, 80%); height: fit-content; background: #fff; padding: .9rem; box-shadow: 0 2px 8px rgb(20 50 59 / .3); display: grid; }
 #eye :is(video, canvas) { grid-area: 1 / 1; width: 100%; background: #16323b; }
 #eye video { transform: scaleX(-1); }

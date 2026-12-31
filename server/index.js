@@ -192,6 +192,8 @@ const API = {
     const before = await store.results(code);
     if (before.length >= 600) throw new HttpError(429, 'this class is full');
     const written = Object.fromEntries(MEASURES.map((k) => [k, typeof sent[k] === 'number' && sent[k] >= 0 && sent[k] <= 500 ? sent[k] : null]));
+    // A device that lost the network before our answer sends the same result again.
+    if (before.some((r) => r.pupil === pupil && MEASURES.every((k) => r[k] === written[k]))) return { ok: true };
     const answer = ['high', 'low', 'same'].includes(side) ? side : null;
     const sentence = String(why ?? '').replace(/\s+/g, ' ').trim().slice(0, 160);
     const n = await store.addResult(code, { pupil, ...written, side: answer, why: sentence, idea: null, mistakes: [...new Set(mistakes.filter((m) => Object.hasOwn(MISTAKES, m)))] });

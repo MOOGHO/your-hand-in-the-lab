@@ -169,12 +169,13 @@ export class Scene {
   lighter() {
     this.renderer.shadowMap.enabled = false;
     this.world.traverse((o) => o.material && (o.material.needsUpdate = true));
-    this.renderer.setPixelRatio(0.6);
     this.light = true;
   }
 
   // Keeps the whole bench visible in any window.
   resize(width, height) {
+    // The lighter drawing has about 330,000 points: a big screen is less sharp, and the small one of a phone stays clear.
+    if (this.light) this.renderer.setPixelRatio(Math.min(1, Math.max(0.6, Math.sqrt(330000 / (width * height)))));
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     // The edge of the bench stays at the bottom: a narrow window shows more wall, not more dark front.

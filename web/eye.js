@@ -24,9 +24,12 @@ self.document = {
 };
 importScripts(`${FROM}hands.js`);
 
+// Full model on the graphics card, small model on the card, small model on the processor. shared/ways.js chooses, and the address gives the first one.
+const WAYS = [{ modelComplexity: 1, useCpuInference: false }, { modelComplexity: 0, useCpuInference: false }, { modelComplexity: 0, useCpuInference: true }];
+
 const hands = new Hands({ locateFile: (file) => FROM + file });
 // A hand low in the image is hard to find again: a lower limit for the first look, then the second model still refuses what is not a hand.
-hands.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.3, minTrackingConfidence: 0.5 });
+hands.setOptions({ maxNumHands: 2, ...WAYS[Number(self.location.search.slice(1))], minDetectionConfidence: 0.3, minTrackingConfidence: 0.5 });
 let found = [];
 hands.onResults(({ multiHandLandmarks = [] }) => {
   found = multiHandLandmarks.map((hand) => hand.map(({ x, y, z }) => [x, y, z]));
@@ -46,6 +49,7 @@ const ready = look(new OffscreenCanvas(64, 48)).then(() => postMessage({ ready: 
 onmessage = async ({ data }) => {
   await ready;
   if (typeof data === 'number') return hands.setOptions({ maxNumHands: data });
+  if (data.way !== undefined) return hands.setOptions(WAYS[data.way]);
   try {
     const ms = await look(data);
     postMessage({ found, ms });

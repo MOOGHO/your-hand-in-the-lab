@@ -9,32 +9,33 @@
    "mobile": false,
    "late": 0,
    "hands": 2,
-   "settingMs": 6448,
-   "taken_mL": 20.27,
-   "added_mL": 16.23,
-   "turn_mL": 16.22,
+   "settingMs": 7116,
+   "eye": 0,
+   "taken_mL": 20.1,
+   "added_mL": 16.13,
+   "turn_mL": 16.08,
    "takenByEachHand": [
     2,
     3
    ],
-   "imagesPerSecond": 11.5,
+   "imagesPerSecond": 10.4,
    "imageMs": {
-    "p50": 88.9,
-    "p95": 136.9
+    "p50": 95.9,
+    "p95": 127.8
    },
    "handLostSeconds": 0,
-   "wrongGripPercent": 3.5,
+   "wrongGripPercent": 4.4,
    "graspErrorCm": {
-    "p50": 0.8,
-    "max": 1.7
+    "p50": 0.7,
+    "max": 2.2
    },
    "tiltErrorDegrees": {
-    "p50": 3.5,
-    "p90": 8.4
+    "p50": 2.9,
+    "p90": 7.9
    },
    "mistakes": [],
    "seconds": 88,
-   "gapPercent": 1.6,
+   "gapPercent": 1,
    "charged": {},
    "unsure": false,
    "late_mL": 0,
@@ -52,82 +53,41 @@
    "mobile": false,
    "late": 0,
    "hands": 2,
-   "settingMs": 6753,
-   "taken_mL": 14.11,
-   "added_mL": 18.16,
-   "turn_mL": 16.93,
+   "settingMs": 2959,
+   "eye": 0,
+   "taken_mL": 14.29,
+   "added_mL": 18.35,
+   "turn_mL": 17.14,
    "takenByEachHand": [
     2,
     3
    ],
-   "imagesPerSecond": 13.5,
+   "imagesPerSecond": 10.5,
    "imageMs": {
-    "p50": 62.4,
-    "p95": 147
+    "p50": 54.6,
+    "p95": 139.7
    },
-   "handLostSeconds": 0,
-   "wrongGripPercent": 3.4,
+   "handLostSeconds": 0.1,
+   "wrongGripPercent": 3.9,
    "graspErrorCm": {
     "p50": 0.5,
-    "max": 1.5
+    "max": 1.4
    },
    "tiltErrorDegrees": {
-    "p50": 3.9,
-    "p90": 11
+    "p50": 4.2,
+    "p90": 6.4
    },
    "mistakes": [
     "WRONG_VOLUME",
     "OVERSHOOT",
     "FAST_NEAR_END"
    ],
-   "seconds": 82,
-   "gapPercent": 0.8,
+   "seconds": 91,
+   "gapPercent": 1.7,
    "charged": {
-    "tap": 7.3,
-    "pipette": -5.9
+    "tap": 7.1,
+    "pipette": -4.7
    },
-   "unsure": false,
-   "late_mL": 0.05,
-   "errors": [
-    "THREE.WARNING: Multiple instances of Three.js being imported."
-   ]
-  },
-  {
-   "lab": "titration-hcl",
-   "plan": {},
-   "look": {},
-   "mobile": false,
-   "late": 60,
-   "hands": 2,
-   "settingMs": 8939,
-   "taken_mL": 20.39,
-   "added_mL": 16.33,
-   "turn_mL": 16.31,
-   "takenByEachHand": [
-    2,
-    3
-   ],
-   "imagesPerSecond": 6.2,
-   "imageMs": {
-    "p50": 44.1,
-    "p95": 97.3
-   },
-   "handLostSeconds": 0.7,
-   "wrongGripPercent": 4.7,
-   "graspErrorCm": {
-    "p50": 1.3,
-    "max": 4.8
-   },
-   "tiltErrorDegrees": {
-    "p50": 2.8,
-    "p90": 15.9
-   },
-   "mistakes": [
-    "WRONG_VOLUME"
-   ],
-   "seconds": 92,
-   "gapPercent": 2.2,
-   "charged": {},
    "unsure": false,
    "late_mL": 0,
    "errors": [
@@ -139,35 +99,81 @@
    "plan": {},
    "look": {},
    "mobile": false,
+   "late": 60,
+   "hands": 2,
+   "settingMs": 4704,
+   "eye": 0,
+   "taken_mL": 20.29,
+   "added_mL": 16.3,
+   "turn_mL": 16.23,
+   "takenByEachHand": [
+    2,
+    3
+   ],
+   "imagesPerSecond": 6.1,
+   "imageMs": {
+    "p50": 84.8,
+    "p95": 163.6
+   },
+   "handLostSeconds": 0,
+   "wrongGripPercent": 6.3,
+   "graspErrorCm": {
+    "p50": 0.9,
+    "max": 1.3
+   },
+   "tiltErrorDegrees": {
+    "p50": 3.7,
+    "p90": 13.2
+   },
+   "mistakes": [],
+   "seconds": 91,
+   "gapPercent": 1.9,
+   "charged": {},
+   "unsure": false,
+   "late_mL": 0.05,
+   "errors": [
+    "THREE.WARNING: Multiple instances of Three.js being imported."
+   ]
+  },
+  {
+   "lab": "titration-hcl",
+   "plan": {},
+   "look": {},
+   "mobile": false,
    "late": 0,
    "hands": 1,
-   "settingMs": 7321,
-   "taken_mL": 20.1,
-   "added_mL": 16.09,
-   "turn_mL": 16.08,
+   "settingMs": 15391,
+   "eye": 0,
+   "taken_mL": 20.44,
+   "added_mL": 16.39,
+   "turn_mL": 16.35,
    "takenByEachHand": [
     5,
     0
    ],
-   "imagesPerSecond": 8.1,
+   "imagesPerSecond": 7,
    "imageMs": {
-    "p50": 91.7,
-    "p95": 151.9
+    "p50": 76.5,
+    "p95": 142.5
    },
-   "handLostSeconds": 0,
-   "wrongGripPercent": 4.5,
+   "handLostSeconds": 0.7,
+   "wrongGripPercent": 6.8,
    "graspErrorCm": {
-    "p50": 1.3,
-    "max": 3.5
+    "p50": 0.7,
+    "max": 4.8
    },
    "tiltErrorDegrees": {
-    "p50": 5,
-    "p90": 7.5
+    "p50": 4.3,
+    "p90": 8.3
    },
-   "mistakes": [],
-   "seconds": 99,
-   "gapPercent": 0.6,
-   "charged": {},
+   "mistakes": [
+    "WRONG_VOLUME"
+   ],
+   "seconds": 105,
+   "gapPercent": 2.5,
+   "charged": {
+    "pipette": 2.2
+   },
    "unsure": false,
    "late_mL": 0,
    "errors": [
@@ -184,41 +190,44 @@
    "mobile": true,
    "late": 0,
    "hands": 1,
-   "settingMs": 7118,
-   "taken_mL": 14.3,
-   "added_mL": 18.34,
-   "turn_mL": 17.15,
+   "settingMs": 15158,
+   "eye": 0,
+   "taken_mL": 14.27,
+   "added_mL": 18.31,
+   "turn_mL": 17.18,
    "takenByEachHand": [
     5,
     0
    ],
-   "imagesPerSecond": 8.3,
+   "imagesPerSecond": 8.5,
    "imageMs": {
-    "p50": 73.1,
-    "p95": 133.9
+    "p50": 30.4,
+    "p95": 57.1
    },
-   "handLostSeconds": 0.5,
-   "wrongGripPercent": 5.5,
+   "handLostSeconds": 0,
+   "wrongGripPercent": 4.5,
    "graspErrorCm": {
-    "p50": 0.9,
-    "max": 2.7
+    "p50": 0.5,
+    "max": 5.2
    },
    "tiltErrorDegrees": {
-    "p50": 5.9,
-    "p90": 8.7
+    "p50": 5.2,
+    "p90": 9.4
    },
    "mistakes": [
     "WRONG_VOLUME",
-    "OVERSHOOT"
+    "TOO_MUCH_INDICATOR",
+    "OVERSHOOT",
+    "FAST_NEAR_END"
    ],
-   "seconds": 103,
+   "seconds": 119,
    "gapPercent": 1.7,
    "charged": {
-    "tap": 6.9,
-    "pipette": -4.7
+    "tap": 6.6,
+    "pipette": -4.9
    },
    "unsure": false,
-   "late_mL": 0,
+   "late_mL": 0.05,
    "errors": [
     "THREE.WARNING: Multiple instances of Three.js being imported."
    ]
@@ -230,37 +239,36 @@
    "mobile": true,
    "late": 60,
    "hands": 1,
-   "settingMs": 7453,
-   "taken_mL": 20.46,
-   "added_mL": 16.39,
-   "turn_mL": 16.36,
+   "settingMs": 7994,
+   "eye": 0,
+   "taken_mL": 20.34,
+   "added_mL": 16.28,
+   "turn_mL": 16.27,
    "takenByEachHand": [
     5,
     0
    ],
-   "imagesPerSecond": 6.3,
+   "imagesPerSecond": 6.1,
    "imageMs": {
-    "p50": 41.7,
-    "p95": 121.2
+    "p50": 57.7,
+    "p95": 151.3
    },
    "handLostSeconds": 0.2,
-   "wrongGripPercent": 6.3,
+   "wrongGripPercent": 6.6,
    "graspErrorCm": {
-    "p50": 1.1,
+    "p50": 1.4,
     "max": 4.7
    },
    "tiltErrorDegrees": {
-    "p50": 4.9,
-    "p90": 8
+    "p50": 2.5,
+    "p90": 9
    },
    "mistakes": [
     "WRONG_VOLUME"
    ],
-   "seconds": 101,
-   "gapPercent": 2.5,
-   "charged": {
-    "pipette": 2.3
-   },
+   "seconds": 94,
+   "gapPercent": 1.9,
+   "charged": {},
    "unsure": false,
    "late_mL": 0,
    "errors": [
@@ -277,42 +285,138 @@
    "mobile": true,
    "late": 60,
    "hands": 1,
-   "settingMs": 7445,
-   "taken_mL": 19.28,
-   "added_mL": 16.63,
-   "turn_mL": 15.42,
+   "settingMs": 8091,
+   "eye": 0,
+   "taken_mL": 19.31,
+   "added_mL": 16.69,
+   "turn_mL": 15.44,
    "takenByEachHand": [
     5,
     0
    ],
-   "imagesPerSecond": 6,
+   "imagesPerSecond": 6.4,
    "imageMs": {
-    "p50": 56.8,
-    "p95": 157.5
+    "p50": 51.6,
+    "p95": 142.4
    },
    "handLostSeconds": 0,
-   "wrongGripPercent": 6.8,
+   "wrongGripPercent": 5.4,
    "graspErrorCm": {
-    "p50": 1.1,
-    "max": 4.7
+    "p50": 0.8,
+    "max": 5.6
+   },
+   "tiltErrorDegrees": {
+    "p50": 3.6,
+    "p90": 6.4
+   },
+   "mistakes": [
+    "WRONG_VOLUME",
+    "TOO_MUCH_INDICATOR",
+    "OVERSHOOT",
+    "FAST_NEAR_END"
+   ],
+   "seconds": 107,
+   "gapPercent": 4.4,
+   "charged": {
+    "tap": 8.1,
+    "pipette": -3.5
+   },
+   "unsure": false,
+   "late_mL": 0,
+   "errors": [
+    "THREE.WARNING: Multiple instances of Three.js being imported."
+   ]
+  },
+  {
+   "lab": "titration-hcl",
+   "plan": {},
+   "look": {},
+   "mobile": true,
+   "late": 35,
+   "weak": true,
+   "hands": 1,
+   "settingMs": 4440,
+   "eye": 2,
+   "taken_mL": 20.01,
+   "added_mL": 16.01,
+   "turn_mL": 16.01,
+   "takenByEachHand": [
+    5,
+    0
+   ],
+   "imagesPerSecond": 9.8,
+   "imageMs": {
+    "p50": 127.9,
+    "p95": 167
+   },
+   "handLostSeconds": 0,
+   "wrongGripPercent": 4.3,
+   "graspErrorCm": {
+    "p50": 0.4,
+    "max": 1.2
    },
    "tiltErrorDegrees": {
     "p50": 1.6,
-    "p90": 8.3
+    "p90": 5.3
+   },
+   "mistakes": [],
+   "seconds": 87,
+   "gapPercent": 0,
+   "charged": {},
+   "unsure": false,
+   "late_mL": 0,
+   "errors": [
+    "THREE.WARNING: Multiple instances of Three.js being imported."
+   ]
+  },
+  {
+   "lab": "titration-ammonia",
+   "plan": {
+    "wrongVolume_mL": -1,
+    "extra_mL": 1.2
+   },
+   "look": {},
+   "mobile": true,
+   "late": 35,
+   "weak": true,
+   "hands": 1,
+   "settingMs": 5196,
+   "eye": 2,
+   "taken_mL": 14.41,
+   "added_mL": 18.55,
+   "turn_mL": 17.29,
+   "takenByEachHand": [
+    5,
+    0
+   ],
+   "imagesPerSecond": 9.1,
+   "imageMs": {
+    "p50": 140.3,
+    "p95": 172.8
+   },
+   "handLostSeconds": 0,
+   "wrongGripPercent": 5.1,
+   "graspErrorCm": {
+    "p50": 0.5,
+    "max": 1.8
+   },
+   "tiltErrorDegrees": {
+    "p50": 1.8,
+    "p90": 6.5
    },
    "mistakes": [
     "WRONG_VOLUME",
     "OVERSHOOT",
     "FAST_NEAR_END"
    ],
-   "seconds": 87,
-   "gapPercent": 4.1,
+   "seconds": 84,
+   "gapPercent": 3.3,
    "charged": {
-    "tap": 7.8,
-    "pipette": -3.6
+    "tap": 7.3,
+    "pipette": -3.9
    },
    "unsure": false,
-   "late_mL": 0.05,
+   "late_mL": 0,
    "errors": [
     "THREE.WARNING: Multiple instances of Three.js being imported."
    ]

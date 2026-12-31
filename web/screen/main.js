@@ -38,7 +38,7 @@ async function api(path, body) {
     body: JSON.stringify(body),
   });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
+  if (!response.ok) throw Object.assign(new Error(data.error), { refused: true });
   return data;
 }
 
@@ -110,7 +110,8 @@ async function open() {
   requestAnimationFrame(frame);
   stayAwake();
   // A small screen is itself a phone: it has no use for a phone as a hand.
-  if (matchMedia('(min-width: 951px)').matches) await link();
+  if (matchMedia('(min-width: 951px)').matches) await link().catch(() => document.body.classList.add('alone'));
+  sendWaiting();
   if (query.has('class')) return enter(query.get('class').toUpperCase()).catch(() => note(t('unknownClass')));
   if (query.has('lab')) play((LABS.find((l) => l.id === query.get('lab')) ?? LABS[0]).lab, query.get('lab'));
   if (query.has('robot')) robot(query.has('mistake'));
@@ -176,6 +177,7 @@ $('pupil').onsubmit = (e) => {
 async function nextFlask() {
   const { code, pupil } = app.class;
   try {
+    await sendWaiting();
     const { lab, turn } = await api('class', { code, pupil });
     app.class.turn = turn;
     play(lab, 'class');
@@ -191,7 +193,9 @@ const GUIDE = { open: 'cameraOpen', close: 'cameraClose', ready: 'cameraReady' }
 
 function guide() {
   const { step, hands } = app.camera?.model ?? {};
-  $('guide').textContent = t(step === 'close' && hands.length > 1 ? 'cameraCloseTwo' : GUIDE[step] ?? 'cameraWait');
+  const { weak } = app.camera?.way ?? {};
+  $('guide').textContent = t(step === 'close' && hands.length > 1 ? 'cameraCloseTwo' : step === 'open' && weak ? 'cameraOpenOne' : GUIDE[step] ?? 'cameraWait');
+  if (weak) drawLess();
   $('eye').classList.toggle('small', step === 'ready');
 }
 
@@ -359,9 +363,36 @@ async function deliver() {
   sound.end(!(played.prices ? played.prices.wrong : played.mistakes).length);
   if (!app.class) return;
   const { code, pupil } = app.class;
-  played.sent = await api('results', { code, pupil, ...played.written, side: played.side, why: $('reason').value, lang, mistakes: played.mistakes.map((m) => m.code) }).then(() => true, () => false);
+  const result = { code, pupil, ...played.written, side: played.side, why: $('reason').value, lang, mistakes: played.mistakes.map((m) => m.code) };
+  try {
+    await api('results', result);
+    played.sent = 'sent';
+  } catch (error) {
+    played.sent = error.refused ? 'notSent' : 'waits';
+    if (!error.refused) localStorage.waiting = JSON.stringify([...waiting(), result]);
+  }
   if (app.played === played) report();
 }
+
+// Without a network, the results wait on this device.
+const waiting = () => JSON.parse(localStorage.waiting ?? '[]');
+let sending = null;
+const sendWaiting = () => (sending ??= sendAll().finally(() => (sending = null)));
+async function sendAll() {
+  for (const result of waiting()) {
+    try {
+      await api('results', result);
+    } catch (error) {
+      if (!error.refused) return;
+    }
+    localStorage.waiting = JSON.stringify(waiting().slice(1));
+  }
+  if (app.played?.sent === 'waits') {
+    app.played.sent = 'sent';
+    report();
+  }
+}
+addEventListener('online', sendWaiting);
 
 function report() {
   const { mistakes, prices, asked, side, written, sent } = app.played;
@@ -388,7 +419,7 @@ function report() {
     return li;
   }));
   if (prices?.unsure) $('mistakes').prepend(element('li', word('unsure', lang)));
-  $('sent').textContent = sent === undefined ? '' : word(sent ? 'sent' : 'notSent', lang);
+  $('sent').textContent = sent === undefined ? '' : word(sent, lang);
   $('again').hidden = $('next-student').hidden = !app.class || sent === undefined;
 }
 
@@ -514,21 +545,28 @@ function feedback(now) {
   }
 }
 
+function drawLess() {
+  if (scene.light) return;
+  scene.lighter();
+  resize();
+}
+
 // Under 25 images per second during three seconds, the drawing becomes lighter, once.
 const pace = { since: 0, frames: 0 };
 function watchPace(now) {
   pace.frames++;
   if (now - pace.since < 3000) return;
   const fps = (1000 * pace.frames) / (now - pace.since);
-  if (pace.since && fps < 25 && !scene.light && document.visibilityState === 'visible') {
-    scene.lighter();
-    resize();
-  }
+  if (pace.since && fps < 25 && document.visibilityState === 'visible') drawLess();
   Object.assign(pace, { since: now, frames: 0 });
 }
 
+const REST_MS = 30;
+
 function frame(now) {
   requestAnimationFrame(frame);
+  // A weak device draws 20 to 30 images per second: the rest of its power goes to the eye.
+  if (app.camera?.way?.weak && now - last < REST_MS) return;
   watchPace(now);
   const dt = Math.min(0.1, (now - last) / 1000);
   last = now;
@@ -567,3 +605,13 @@ function frame(now) {
 }
 
 open().catch((e) => note(e.message));
+
+// After this, the page also opens without Internet: see /sw.js. The browser refuses it with the certificate of a classroom PC.
+async function keep() {
+  const first = !navigator.serviceWorker.controller;
+  await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.ready;
+  // The first time, the files of the page came before their keeper: they are asked again.
+  if (first) await Promise.all([location.pathname, ...performance.getEntriesByType('resource').map((e) => e.name).filter((n) => n.startsWith(location.origin) && !n.includes('/api/'))].map((n) => fetch(n)));
+}
+navigator.serviceWorker && keep().catch((e) => console.info('without Internet:', e.message));

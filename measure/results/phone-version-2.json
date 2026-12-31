@@ -1,0 +1,30 @@
+{
+ "date": "2026-12-31",
+ "limit": "phones imitated on a PC, with the screen of a phone and a filmed 3D hand: no real entry-level phone yet",
+ "runs": [
+  {
+   "name": "no graphics card",
+   "visit": "first visit",
+   "readyAfterSeconds": null,
+   "imagesPerSecond": 1.6,
+   "drawnPerSecond": 12.8,
+   "errors": []
+  },
+  {
+   "name": "no graphics card",
+   "visit": "second visit",
+   "readyAfterSeconds": null,
+   "imagesPerSecond": 1.8,
+   "drawnPerSecond": 14.8,
+   "errors": []
+  },
+  {
+   "name": "graphics card, processor slowed 6 times",
+   "visit": "first visit",
+   "readyAfterSeconds": 11,
+   "imagesPerSecond": 14.1,
+   "drawnPerSecond": 74.9,
+   "errors": []
+  }
+ ]
+}

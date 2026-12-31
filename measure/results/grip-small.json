@@ -1,0 +1,18 @@
+{
+ "date": "2026-12-31",
+ "limit": "one 3D hand, filmed with four colours of skin and many arms and grips: no real hand has been filmed yet",
+ "objects": 96,
+ "hands": 12,
+ "lessonImages": 4387,
+ "rightImageByImage": 0.97,
+ "before": {
+  "missed": 45,
+  "dropped": 26,
+  "falseGrips": 11
+ },
+ "after": {
+  "missed": 5,
+  "dropped": 12,
+  "falseGrips": 3
+ }
+}

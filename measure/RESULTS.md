@@ -21,13 +21,15 @@ A 3D hand, or a pair, is filmed, MediaPipe finds it in the image, and the real p
 
 | Lab | Device | Hands | Mistakes made on purpose | Images per second | Hand lost | Charged by the page | Closed or open hand read wrong | Seconds |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| titration-hcl | PC | 2 | none | 11.5 | 0 s | nothing | 3.5 % of the time | 88 |
-| titration-ammonia | PC | 2 | wrongVolume_mL, extra_mL | 13.5 | 0 s | tap +7.3 %, pipette -5.9 % | 3.4 % of the time | 82 |
-| titration-hcl | PC, each image 60 ms later | 2 | none | 6.2 | 0.7 s | nothing | 4.7 % of the time | 92 |
-| titration-hcl | PC | 1 | none | 8.1 | 0 s | nothing | 4.5 % of the time | 99 |
-| titration-ammonia | phone screen | 1 | wrongVolume_mL, extra_mL | 8.3 | 0.5 s | tap +6.9 %, pipette -4.7 % | 5.5 % of the time | 103 |
-| titration-vinegar | phone screen, each image 60 ms later | 1 | none | 6.3 | 0.2 s | pipette +2.3 % | 6.3 % of the time | 101 |
-| titration-hcl | phone screen, each image 60 ms later | 1 | wrongVolume_mL, extra_mL | 6 | 0 s | tap +7.8 %, pipette -3.6 % | 6.8 % of the time | 87 |
+| titration-hcl | PC | 2 | none | 10.4 | 0 s | nothing | 4.4 % of the time | 88 |
+| titration-ammonia | PC | 2 | wrongVolume_mL, extra_mL | 10.5 | 0.1 s | tap +7.1 %, pipette -4.7 % | 3.9 % of the time | 91 |
+| titration-hcl | PC, each image 60 ms later | 2 | none | 6.1 | 0 s | nothing | 6.3 % of the time | 91 |
+| titration-hcl | PC | 1 | none | 7 | 0.7 s | pipette +2.2 % | 6.8 % of the time | 105 |
+| titration-ammonia | phone screen | 1 | wrongVolume_mL, extra_mL | 8.5 | 0 s | tap +6.6 %, pipette -4.9 % | 4.5 % of the time | 119 |
+| titration-vinegar | phone screen, each image 60 ms later | 1 | none | 6.1 | 0.2 s | nothing | 6.6 % of the time | 94 |
+| titration-hcl | phone screen, each image 60 ms later | 1 | wrongVolume_mL, extra_mL | 6.4 | 0 s | tap +8.1 %, pipette -3.5 % | 5.4 % of the time | 107 |
+| titration-hcl | phone screen, small hand model, each image 35 ms later | 1 | none | 9.8 | 0 s | nothing | 4.3 % of the time | 87 |
+| titration-ammonia | phone screen, small hand model, each image 35 ms later | 1 | wrongVolume_mL, extra_mL | 9.1 | 0 s | tap +7.3 %, pipette -3.9 % | 5.1 % of the time | 84 |
 
 The films with one hand play two at a time on one PC, and the films with two hands play alone. The lines "ms later" imitate a slower device: every titration ends, but the volumes are less precise. Under 10 images per second, the page warns the pupil, waits longer before it believes that a hand is lost, and widens what it calls "not measured". We also filmed two pairs of hands at the same time: each page then got 4 images per second, and both titrations failed, one without indicator and one with an empty flask. Such a device needs one hand, or a phone used as the hand.
 
@@ -37,13 +39,25 @@ Limit: a filmed 3D hand on a plain background, driven by the robot student: no r
 
 The first version compared the gap between the fingers with the open and the closed hand of the pupil. It worked with a frank fist, and it missed the soft grips of a real hand. A small trained model now looks at the bend of the 20 joints. It learned on 4374 filmed images, and it is tested on other films: 12 other ways to hold, 96 objects to take, carry, turn and put down.
 
-|  | First version | Now |
-| --- | --- | --- |
-| Objects not taken | 27 | 2 |
-| Objects dropped on the way | 18 | 4 |
-| Objects taken with an open hand | 6 | 2 |
+|  | First version | Now | Now, small hand model of the slow devices |
+| --- | --- | --- | --- |
+| Objects not taken | 27 | 2 | 5 |
+| Objects dropped on the way | 18 | 4 | 12 |
+| Objects taken with an open hand | 6 | 2 | 3 |
 
-Image by image, 98 % are right. Limit: one 3D hand, filmed with four colours of skin and many arms and grips: no real hand has been filmed yet.
+Image by image, 98 % are right, and 97 % with the small hand model. Limit: one 3D hand, filmed with four colours of skin and many arms and grips: no real hand has been filmed yet.
+
+### On an entry-level phone
+
+MediaPipe has two hand models, and it can work on the graphics card or on the processor. The page measures the first images. It keeps the full model above 5 images per second, because the small one loses more hands. Under that, it takes the fastest way. When even this one is slow, it follows one hand only, draws less, and remembers its choice for the next visit.
+
+| Imitated phone |  | Images per second, version 2 | Now | The pupil can begin after, version 2 | Now |
+| --- | --- | --- | --- | --- | --- |
+| no graphics card | first visit | 1.6 | 15 | never, in 25 s | 15 s |
+| no graphics card | second visit | 1.8 | 15.4 | never, in 25 s | 5.5 s |
+| graphics card, processor slowed 6 times | first visit | 14.1 | 16.5 | 11 s | 11 s |
+
+Limit: phones imitated on a PC, with the screen of a phone and a filmed 3D hand: no real entry-level phone yet. The small model loses an open hand that points straight at the camera: the page asks for the fingers up.
 
 ## Chemistry engine
 
@@ -127,9 +141,9 @@ Limit: robot student with imitated sensors, four pairs of pages at the same time
 | Lab | Mistakes made on purpose | Mistakes in the report | Charged by the page | Seconds | Path |
 | --- | --- | --- | --- | --- | --- |
 | titration-hcl | none | none | nothing | 75 | direct |
-| dilution-copper | none | none | no price in a dilution | 61 | direct |
-| titration-ammonia | misread_mL | MISREAD_SCALE | reading +5.4 % | 76 | direct |
-| titration-vinegar | extra_mL, wrongVolume_mL, noGoggles | NO_GOGGLES, WRONG_VOLUME, OVERSHOOT | tap +7.8 %, pipette -4.9 % | 72 | direct |
+| dilution-copper | none | none | no price in a dilution | 60 | direct |
+| titration-ammonia | misread_mL | MISREAD_SCALE | reading +5.6 % | 75 | direct |
+| titration-vinegar | extra_mL, wrongVolume_mL, noGoggles | NO_GOGGLES, WRONG_VOLUME, OVERSHOOT | tap +7.7 %, pipette -4.8 % | 72 | direct |
 
 Without a phone, with real mouse events: goggles, bottle, 30.8 mL poured with the wheel, 0 mL spilled.
 

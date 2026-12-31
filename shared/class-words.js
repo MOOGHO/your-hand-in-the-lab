@@ -27,6 +27,7 @@ const WORDS = {
   secondTime: { en: 'Do it again with another flask', fr: 'Refaire avec un autre flacon', ar: 'أعد التجربة بقارورة أخرى' },
   nextStudent: { en: 'Next student', fr: 'Élève suivant', ar: 'التلميذ التالي' },
   sent: { en: 'Your teacher has your result.', fr: 'Ton professeur a reçu ton résultat.', ar: 'وصلت نتيجتك إلى أستاذك.' },
+  waits: { en: 'No network. Your result will be sent by itself when the connection is back.', fr: 'Pas de réseau. Ton résultat partira tout seul dès que la connexion revient.', ar: 'لا توجد شبكة. سترسل نتيجتك تلقائيا عند عودة الاتصال.' },
   notSent: { en: 'The result could not be sent. Show this screen to your teacher.', fr: 'Le résultat n’est pas parti. Montre cet écran à ton professeur.', ar: 'لم ترسل النتيجة. أر هذه الشاشة لأستاذك.' },
   // Teacher
   teacher: { en: 'Teacher', fr: 'Professeur', ar: 'الأستاذ' },

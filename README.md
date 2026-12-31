@@ -8,7 +8,8 @@ Cora is a chemistry bench on a screen, and the pupil works on it with their own 
 
 | Version | Date | What it does |
 | --- | --- | --- |
-| [Version 2](https://github.com/MOOGHO/your-hand-in-the-lab/releases/tag/v2.0.0), this one | 31 December 2026 | Two hands with the camera, a surer grip, a reaction seen at each drop, a robot that shows the titration first, one sheet of advice per pupil |
+| [Version 2.1](https://github.com/MOOGHO/your-hand-in-the-lab/releases/tag/v2.1.0), this one | 31 December 2026 | The camera on entry-level phones: a small hand model, chosen by the page when the device is slow. After a first visit, the page also opens without Internet |
+| [Version 2](https://github.com/MOOGHO/your-hand-in-the-lab/releases/tag/v2.0.0), the one of our entry form | 31 December 2026 | Two hands with the camera, a surer grip, a reaction seen at each drop, a robot that shows the titration first, one sheet of advice per pupil |
 | [Version 1](https://github.com/MOOGHO/your-hand-in-the-lab/releases/tag/v1.0.0) | 30 December 2026 | One hand, with a phone or the camera. The price of each gesture, the page of the teacher, the exercises made from the mistakes of the class |
 
 ## Why
@@ -33,6 +34,8 @@ npm start
 **With a class.** Open `http://localhost:8080/teacher/`. The PIN is shown in the window where the server started. Choose a titration, open the class, and give the code. Each pupil opens `/screen/`, types the code and a number, and receives their own flask: copying the neighbour does not help.
 
 **With real phones on the same Wi-Fi.** The camera needs HTTPS. The PC makes its own certificate, so the phone shows a warning: accept it, and allow Node.js in the firewall. A server online has a normal certificate.
+
+**Without Internet.** The device keeps each file that it has used once. After one titration with the camera, the page opens again and the camera works without a network. In a class, a result that could not leave waits on the device and is sent when the network is back. The browser allows this on `localhost` and on a server with a normal certificate, not with the certificate of a classroom PC.
 
 Without a key, the reading of the example sheets comes from recorded answers, the page says so, and the sentences of the pupils are shown without being sorted.
 
@@ -89,7 +92,9 @@ npm test                       # a few seconds
 node measure/prices.js         # is each gesture charged with its own error, and nothing else?
 node measure/whole.js          # whole labs with a phone as the hand (Chrome or Edge)
 node measure/camera.js         # whole titrations with one or two filmed 3D hands
-node measure/grip.js           # trains the model of the closed hand, then tests it
+node measure/phone.js          # the camera on an imitated entry-level phone
+node measure/offline.js        # the page and the camera without a server, and a result that waits for the network
+node measure/grip.js           # trains the model of the closed hand, then tests it (--small for the small hand model)
 node measure/detector.js       # robot students and their mistakes
 node measure/ph.js             # the engine against an independent table
 npm run report                 # writes measure/RESULTS.md
@@ -126,7 +131,8 @@ The application itself runs on Huawei Cloud with an individual account. To put t
 ## What is not proved yet
 
 - No real pupil has used it. The hands of our measures are filmed 3D models on a plain background, moved by a robot, and the model of the closed hand learned from them only.
-- The camera needs a device that is fast enough. With one or two hands, our seven filmed titrations reach the end, even at 6 images per second, but the volumes are then less precise: one careful robot was charged 2.3 % for its pipette. The page warns the pupil. At 4 images per second, two hands fail: a phone used as the hand is better.
+- The camera needs a device that is fast enough. Our nine filmed titrations reach the end, even at 6 images per second, but the volumes are then less precise: one careful robot was charged 2.2 % for its pipette. Under 10 images per second, the page warns the pupil. At 4 images per second, two hands fail: a phone used as the hand is better.
+- The light version was measured on a phone imitated on a PC, without a graphics card: 15 images per second. No real entry-level phone has been tried. Its small hand model reads the grip less well: 17 objects missed or dropped out of 96, against 6 with the full model.
 - The description of the MediaPipe model excludes hands with jewellery or henna, and gives its highest error for North Africa. A first test with real people comes before any class.
 - The sentences of pupils were written by us. Real ones are the first thing to collect.
 - The AI results come from a small local model, not from DeepSeek on MaaS.

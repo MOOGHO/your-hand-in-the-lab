@@ -33,14 +33,14 @@ const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
 const palmOf = (points) => [0, 1].map((i) => 0.5 - (points[5][i] + points[9][i] + points[13][i] + points[17][i]) / 4);
 
 // What one image says. "shut" is above 0 for a closed hand, and under 0 for an open one.
-export function readHand(points, aspect, zone = ALONE) {
+export function readHand(points, aspect, zone = ALONE, eye) {
   const [across, up] = palmOf(points);
   return {
     x: zone.from + zone.span * limit((across - zone.home) / zone.reach, 1.15),
     y: limit(up / HEIGHT, 1.15),
     // The line of the knuckles is vertical when the hand holds a bottle upright.
     roll: Math.atan2((points[17][0] - points[5][0]) * aspect, points[17][1] - points[5][1]) / D,
-    shut: closedness(points, aspect),
+    shut: closedness(points, aspect, eye),
   };
 }
 
@@ -57,7 +57,8 @@ export class CameraHand {
   #closed = true;
   #roll = 0;
 
-  constructor(zone = ALONE) {
+  constructor(zone = ALONE, eye) {
+    this.eye = eye;
     this.zone = { ...zone };
     this.place = zone.home;
   }
@@ -65,14 +66,16 @@ export class CameraHand {
   // One image. "points" is null when no hand is seen. Returns the state, or null before the end of the setting.
   see(points, aspect, now) {
     if (!points) {
-      this.#seen = [];
       this.#count = 0;
       this.#gone ??= now;
-      if (now - this.#gone > GONE_MS) this.place = this.zone.home;
+      if (now - this.#gone > GONE_MS) {
+        this.#seen = [];
+        this.place = this.zone.home;
+      }
       return null;
     }
     [this.place] = palmOf(points);
-    const hand = readHand(points, aspect, this.zone);
+    const hand = readHand(points, aspect, this.zone, this.eye);
     if (this.state.grab && now - (this.#gone ?? now) > GONE_MS && Math.hypot(hand.x - this.#last.x, hand.y - this.#last.y) > FAR) {
       this.#closed = true;
       this.state.grab = false;
@@ -128,6 +131,13 @@ export class CameraHands {
   hands = [];
   #pairs = 0;
   #since = null;
+  #most;
+
+  // most: 1 on a device that is too slow for two hands. The other hand is then not waited for. eye: see closedness.
+  constructor({ most = 2, eye } = {}) {
+    this.#most = most;
+    this.eye = eye;
+  }
 
   // The setting goes on when every hand has done it.
   get step() {
@@ -142,16 +152,16 @@ export class CameraHands {
     if (this.step !== 'ready') this.#choose(seen.length, now);
     const own = this.#share(seen);
     this.hands.forEach((hand, i) => (hand.points = own[i]?.points ?? null));
-    const waiting = this.hands.length === 1 && this.step === 'open' && now - this.#since < PATIENCE_MS;
+    const waiting = this.#most > 1 && this.hands.length === 1 && this.step === 'open' && now - this.#since < PATIENCE_MS;
     return waiting ? [null] : this.hands.map((hand) => hand.see(hand.points, aspect, now));
   }
 
   #choose(count, now) {
     this.#pairs = count > 1 ? this.#pairs + 1 : 0;
     if (count > 1) this.#since = now;
-    if (this.#pairs > 2 && this.hands.length < 2) this.hands = [new CameraHand(oneOfTwo(1)), new CameraHand(oneOfTwo(-1))];
+    if (this.#pairs > 2 && this.hands.length < 2) this.hands = [new CameraHand(oneOfTwo(1), this.eye), new CameraHand(oneOfTwo(-1), this.eye)];
     else if (count === 1 && (!this.hands.length || (this.hands.length === 2 && now - this.#since > PATIENCE_MS))) {
-      this.hands = [new CameraHand()];
+      this.hands = [new CameraHand(undefined, this.eye)];
       this.#since = now;
     }
   }

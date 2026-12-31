@@ -7,13 +7,13 @@
    "plan": {},
    "mistakes": [],
    "seconds": 75,
-   "gapPercent": 0.6,
+   "gapPercent": 0.4,
    "charged": {},
    "unsure": false,
    "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 14.6,
-    "p95": 48.4
+    "p50": 13.3,
+    "p95": 42.7
    },
    "path": "direct",
    "errors": []
@@ -22,10 +22,10 @@
    "lab": "dilution-copper",
    "plan": {},
    "mistakes": [],
-   "seconds": 61,
+   "seconds": 60,
    "roundTripMs": {
-    "p50": 15.7,
-    "p95": 61.2
+    "p50": 14.6,
+    "p95": 59.8
    },
    "path": "direct",
    "errors": []
@@ -38,16 +38,16 @@
    "mistakes": [
     "MISREAD_SCALE"
    ],
-   "seconds": 76,
+   "seconds": 75,
    "gapPercent": 5.8,
    "charged": {
-    "reading": 5.4
+    "reading": 5.6
    },
    "unsure": false,
    "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 15.2,
-    "p95": 48.5
+    "p50": 12.8,
+    "p95": 42.2
    },
    "path": "direct",
    "errors": []
@@ -67,14 +67,14 @@
    "seconds": 72,
    "gapPercent": 2.5,
    "charged": {
-    "tap": 7.8,
-    "pipette": -4.9
+    "tap": 7.7,
+    "pipette": -4.8
    },
    "unsure": false,
    "late_mL": 0.05,
    "roundTripMs": {
-    "p50": 14.3,
-    "p95": 40.9
+    "p50": 13.9,
+    "p95": 47.7
    },
    "path": "direct",
    "errors": []

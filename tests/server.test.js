@@ -131,6 +131,8 @@ test('a class: the PIN opens it, everybody plays it, the key reads it, and only 
   assert.equal((await post('results', { ...RESULT, code, mistakes: ['WRONG_VOLUME', 'Amina'], name: 'Amina', why: `  less   acid ${'x'.repeat(300)}` })).status, 200);
   for (const pupil of ['Amina', 0, 61, 1.5]) assert.equal((await post('results', { ...RESULT, code, pupil })).status, 400);
   assert.equal((await post('results', { ...RESULT, code, pupil: 8, found: 'Amina', side: 'Amina', taken: -3, why: undefined })).status, 200);
+  // The network fell before the answer: the device sends the same result again, and it is counted once.
+  assert.equal((await post('results', { ...RESULT, code })).status, 200);
   for (const wrong of ['x', undefined]) assert.equal((await post('report', { code, key: wrong })).status, 403);
   const report = await (await post('report', { code, key })).json();
   const { why, ...first } = report.results[0];
@@ -138,6 +140,7 @@ test('a class: the PIN opens it, everybody plays it, the key reads it, and only 
   assert.deepEqual(first, { ...stored, idea: null });
   assert.deepEqual([why.length, why.slice(0, 11)], [160, 'less acid x']);
   assert.deepEqual([report.results[1].found, report.results[1].side, report.results[1].taken, report.results[1].why], [null, null, null, '']);
+  assert.equal(report.results.length, 2);
   assert.ok(!JSON.stringify(report).includes('Amina'));
 });
 

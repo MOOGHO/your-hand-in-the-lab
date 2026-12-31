@@ -3,7 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
 const get = (name) => (existsSync(`measure/results/${name}.json`) ? JSON.parse(readFileSync(`measure/results/${name}.json`, 'utf8')) : null);
-const [ph, prices, camera, detector, link, whole, mouse, draw, rooms, reading, why, alone, cost, hands, grip] = ['ph', 'prices', 'camera', 'detector', 'link', 'whole', 'mouse', 'draw', 'rooms', 'reading', 'why', 'ai-alone', 'cost', 'real-hands', 'grip'].map(get);
+const [ph, prices, camera, detector, link, whole, mouse, draw, rooms, reading, why, alone, cost, hands, grip, small, phone, phoneBefore] = ['ph', 'prices', 'camera', 'detector', 'link', 'whole', 'mouse', 'draw', 'rooms', 'reading', 'why', 'ai-alone', 'cost', 'real-hands', 'grip', 'grip-small', 'phone', 'phone-version-2'].map(get);
 const charged = (play) => (play.charged ? Object.entries(play.charged).map(([gesture, percent]) => `${gesture} ${percent > 0 ? '+' : ''}${percent} %`).join(', ') || 'nothing' : 'no price in a dilution');
 const out = [];
 const w = (...lines) => out.push(...lines);
@@ -16,13 +16,19 @@ table(['', 'Right'], [['All the titrations', prices.summary.rightGestures], ['Ca
 w(`In ${prices.summary.twoMistakesUnderARightResult} of them, two mistakes cancel each other: the final concentration is right within 2 %, and a report that looks at the result alone would see nothing. The report of 40 pupils takes ${prices.summary.reportOf40StudentsMs} ms.`, `Limit: ${prices.limit}. The robot was written by the authors of the rules.`);
 
 w('', '## Whole titrations by camera', '', `A 3D hand, or a pair, is filmed, MediaPipe finds it in the image, and the real page plays with it until the report. When the page loses a hand, the robot does what a pupil does: it stops, and shows this hand again in the middle of its side.`);
-table(['Lab', 'Device', 'Hands', 'Mistakes made on purpose', 'Images per second', 'Hand lost', 'Charged by the page', 'Closed or open hand read wrong', 'Seconds'], camera.plays.map((p) => [p.lab, `${p.mobile ? 'phone screen' : 'PC'}${p.late ? `, each image ${p.late} ms later` : ''}`, p.hands ?? 1, Object.keys(p.plan).join(', ') || 'none', p.imagesPerSecond ?? 'not counted', ...(p.failed ? ['', 'the robot could not finish', '', ''] : [`${p.handLostSeconds} s`, charged(p), `${p.wrongGripPercent} % of the time`, p.seconds])]));
+table(['Lab', 'Device', 'Hands', 'Mistakes made on purpose', 'Images per second', 'Hand lost', 'Charged by the page', 'Closed or open hand read wrong', 'Seconds'], camera.plays.map((p) => [p.lab, `${p.mobile ? 'phone screen' : 'PC'}${p.weak ? ', small hand model' : ''}${p.late ? `, each image ${p.late} ms later` : ''}`, p.hands ?? 1, Object.keys(p.plan).join(', ') || 'none', p.imagesPerSecond ?? 'not counted', ...(p.failed ? ['', 'the robot could not finish', '', ''] : [`${p.handLostSeconds} s`, charged(p), `${p.wrongGripPercent} % of the time`, p.seconds])]));
 w('The films with one hand play two at a time on one PC, and the films with two hands play alone. The lines "ms later" imitate a slower device: every titration ends, but the volumes are less precise. Under 10 images per second, the page warns the pupil, waits longer before it believes that a hand is lost, and widens what it calls "not measured". We also filmed two pairs of hands at the same time: each page then got 4 images per second, and both titrations failed, one without indicator and one with an empty flask. Such a device needs one hand, or a phone used as the hand.', '');
 w(`Limit: ${camera.limit}. A real phone, a real hand, a dark room and a class must still be tried.`);
 
 w('', '### Does the hand close when the pupil closes it?', '', `The first version compared the gap between the fingers with the open and the closed hand of the pupil. It worked with a frank fist, and it missed the soft grips of a real hand. A small trained model now looks at the bend of the 20 joints. It learned on ${grip.lessonImages} filmed images, and it is tested on other films: ${grip.hands} other ways to hold, ${grip.objects} objects to take, carry, turn and put down.`);
-table(['', 'First version', 'Now'], [['Objects not taken', grip.before.missed, grip.after.missed], ['Objects dropped on the way', grip.before.dropped, grip.after.dropped], ['Objects taken with an open hand', grip.before.falseGrips, grip.after.falseGrips]]);
-w(`Image by image, ${(100 * grip.rightImageByImage).toFixed(0)} % are right. Limit: ${grip.limit}.`, '');
+table(['', 'First version', 'Now', 'Now, small hand model of the slow devices'], [['missed', 'Objects not taken'], ['dropped', 'Objects dropped on the way'], ['falseGrips', 'Objects taken with an open hand']].map(([k, name]) => [name, grip.before[k], grip.after[k], small.after[k]]));
+w(`Image by image, ${(100 * grip.rightImageByImage).toFixed(0)} % are right, and ${(100 * small.rightImageByImage).toFixed(0)} % with the small hand model. Limit: ${grip.limit}.`, '');
+
+w('### On an entry-level phone', '', 'MediaPipe has two hand models, and it can work on the graphics card or on the processor. The page measures the first images. It keeps the full model above 5 images per second, because the small one loses more hands. Under that, it takes the fastest way. When even this one is slow, it follows one hand only, draws less, and remembers its choice for the next visit.');
+const at = (runs, { name, visit }) => runs.find((r) => r.name === name && r.visit === visit);
+const begins = (r) => (r.readyAfterSeconds ? `${r.readyAfterSeconds} s` : 'never, in 25 s');
+table(['Imitated phone', '', 'Images per second, version 2', 'Now', 'The pupil can begin after, version 2', 'Now'], phone.runs.map((r) => [r.name, r.visit, at(phoneBefore.runs, r).imagesPerSecond, r.imagesPerSecond, begins(at(phoneBefore.runs, r)), begins(r)]));
+w(`Limit: ${phone.limit}. The small model loses an open hand that points straight at the camera: the page asks for the fingers up.`, '');
 
 w('## Chemistry engine', '', `pH against an independent calculation (${ph.cases} mixtures, bisection written in Python by someone who had not read the engine): largest gap ${ph.largestGap}.`, `One pH takes ${alone.summary.engineMicroseconds} microseconds.`);
 

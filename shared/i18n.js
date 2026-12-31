@@ -34,6 +34,7 @@ export const UI = {
   cameraHelp: { en: 'Your two hands in front of the camera move the hands on the bench. The images never leave this device.', fr: 'Tes deux mains devant la caméra bougent les mains sur la paillasse. Les images ne quittent jamais cet appareil.', ar: 'يداك أمام الكاميرا تحركان اليدين على طاولة المختبر. الصور لا تغادر هذا الجهاز أبدا.' },
   cameraWait: { en: 'Preparing the camera...', fr: 'Préparation de la caméra...', ar: 'جار تحضير الكاميرا...' },
   cameraOpen: { en: 'Raise your two open hands, side by side. One hand works too.', fr: 'Lève tes deux mains ouvertes, côte à côte. Une seule marche aussi.', ar: 'ارفع يديك مفتوحتين جنبا إلى جنب. يد واحدة تكفي أيضا.' },
+  cameraOpenOne: { en: 'On this device, one hand is enough. Show it open, fingers up.', fr: 'Sur cet appareil, une seule main suffit. Montre-la ouverte, les doigts vers le haut.', ar: 'على هذا الجهاز تكفي يد واحدة. أظهرها مفتوحة والأصابع إلى أعلى.' },
   cameraClose: { en: 'Now close it, as if you held a bottle.', fr: 'Maintenant ferme-la, comme pour tenir un flacon.', ar: 'الآن أغلقها كأنك تمسك قارورة.' },
   cameraCloseTwo: { en: 'Now close both hands, as if you held a bottle in each.', fr: 'Maintenant ferme les deux mains, comme pour tenir un flacon dans chacune.', ar: 'الآن أغلق يديك معا كأنك تمسك قارورة في كل يد.' },
   cameraReady: { en: 'Close your hand to take, open it to let go, turn your wrist to pour.', fr: 'Ferme la main pour prendre, ouvre-la pour lâcher, tourne le poignet pour verser.', ar: 'أغلق يدك للأخذ، افتحها للترك، وأدر معصمك للسكب.' },
